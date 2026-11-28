@@ -207,12 +207,59 @@ export type Database = {
       tasks: {
         Row: {
           id: string; farm_id: string; title: string; description: string | null; priority: string;
-          status: string; due_date: string | null; assigned_to: string | null; created_by: string | null;
+          status: string; start_date: string | null; due_date: string | null; created_by: string | null;
           completed_at: string | null; related_entity_type: string | null; related_entity_id: string | null;
-          created_at: string; updated_at: string;
+          requires_verification: boolean; requires_evidence: boolean; submitted_by: string | null;
+          submitted_at: string | null; verified_by: string | null; verified_at: string | null;
+          rejection_note: string | null; recurrence_id: string | null; created_at: string; updated_at: string;
         };
         Insert: Partial<Database["public"]["Tables"]["tasks"]["Row"]>;
         Update: Partial<Database["public"]["Tables"]["tasks"]["Row"]>;
+        Relationships: [];
+      };
+      task_assignees: {
+        Row: { task_id: string; user_id: string; assigned_by: string | null; assigned_at: string };
+        Insert: Partial<Database["public"]["Tables"]["task_assignees"]["Row"]>;
+        Update: Partial<Database["public"]["Tables"]["task_assignees"]["Row"]>;
+        Relationships: [];
+      };
+      task_events: {
+        Row: { id: string; task_id: string; farm_id: string; actor: string | null; event: string; detail: string | null; created_at: string };
+        Insert: Partial<Database["public"]["Tables"]["task_events"]["Row"]>;
+        Update: Partial<Database["public"]["Tables"]["task_events"]["Row"]>;
+        Relationships: [];
+      };
+      task_checklist_items: {
+        Row: { id: string; task_id: string; label: string; done: boolean; done_by: string | null; done_at: string | null; sort_order: number; created_at: string };
+        Insert: Partial<Database["public"]["Tables"]["task_checklist_items"]["Row"]>;
+        Update: Partial<Database["public"]["Tables"]["task_checklist_items"]["Row"]>;
+        Relationships: [];
+      };
+      task_attachments: {
+        Row: { id: string; farm_id: string; task_id: string; kind: string; path: string; file_name: string; mime_type: string; size_bytes: number; uploaded_by: string | null; created_at: string };
+        Insert: Partial<Database["public"]["Tables"]["task_attachments"]["Row"]>;
+        Update: Partial<Database["public"]["Tables"]["task_attachments"]["Row"]>;
+        Relationships: [];
+      };
+      task_recurrences: {
+        Row: {
+          id: string; farm_id: string; title: string; description: string | null; priority: string; frequency: string;
+          weekday: number | null; day_of_month: number | null; start_date: string; end_date: string | null;
+          assignee_ids: string[]; requires_verification: boolean; requires_evidence: boolean; checklist: string[];
+          active: boolean; created_by: string | null; created_at: string;
+        };
+        Insert: Partial<Database["public"]["Tables"]["task_recurrences"]["Row"]>;
+        Update: Partial<Database["public"]["Tables"]["task_recurrences"]["Row"]>;
+        Relationships: [];
+      };
+      calendar_events: {
+        Row: {
+          id: string; farm_id: string; title: string; description: string | null; kind: string; starts_on: string;
+          ends_on: string | null; start_time: string | null; end_time: string | null; location: string | null;
+          created_by: string | null; created_at: string;
+        };
+        Insert: Partial<Database["public"]["Tables"]["calendar_events"]["Row"]>;
+        Update: Partial<Database["public"]["Tables"]["calendar_events"]["Row"]>;
         Relationships: [];
       };
       inventory_items: {
@@ -385,6 +432,10 @@ export type Database = {
       set_member_status: {
         Args: { p_member_id: string; p_status: string };
         Returns: undefined;
+      };
+      generate_recurring_tasks: {
+        Args: { p_farm_id: string; p_horizon_days?: number };
+        Returns: number;
       };
       my_access: {
         Args: { p_farm_id: string };

@@ -16,6 +16,7 @@ expected_tables(name) as (values
     ('audit_log'),
     ('blog_posts'),
     ('breeds'),
+    ('calendar_events'),
     ('crop_activities'),
     ('crop_cycles'),
     ('crop_types'),
@@ -48,6 +49,11 @@ expected_tables(name) as (values
     ('species'),
     ('supplier_purchases'),
     ('suppliers'),
+    ('task_assignees'),
+    ('task_attachments'),
+    ('task_checklist_items'),
+    ('task_events'),
+    ('task_recurrences'),
     ('tasks'),
     ('user_preferences'),
     ('vet_assignments'),
@@ -58,12 +64,17 @@ expected_functions(sig) as (values
     ('add_farm_member(p_farm_id uuid, p_email text, p_role_names text[])'),
     ('apply_inventory_transaction()'),
     ('audit_vet_assignment()'),
+    ('can_add_task_evidence(p_task uuid)'),
     ('can_edit_vet_report_files(p_report uuid)'),
+    ('can_manage_task(p_task uuid)'),
+    ('can_view_task(p_task uuid)'),
     ('can_view_vet_report_files(p_report uuid)'),
     ('complete_vet_assignment_on_report()'),
     ('farm_has_other_active_owner(p_farm_id uuid, p_excluding_member uuid)'),
+    ('generate_recurring_tasks(p_farm_id uuid, p_horizon_days integer)'),
     ('guard_blog_featured_image()'),
     ('guard_blog_post()'),
+    ('guard_checklist_item()'),
     ('guard_harvest_approval()'),
     ('guard_harvest_insert()'),
     ('guard_inventory_transaction()'),
@@ -72,7 +83,10 @@ expected_functions(sig) as (values
     ('guard_member_keeps_a_role()'),
     ('guard_same_farm_reference()'),
     ('guard_settings()'),
+    ('guard_task_assignee()'),
+    ('guard_task_attachment_count()'),
     ('guard_task_insert()'),
+    ('guard_task_recurrence()'),
     ('guard_task_update()'),
     ('guard_user_preferences()'),
     ('guard_vet_assignment()'),
@@ -85,8 +99,10 @@ expected_functions(sig) as (values
     ('is_assigned_animal(p_animal uuid)'),
     ('is_farm_member(target_farm_id uuid)'),
     ('is_platform_admin()'),
+    ('is_task_assignee(p_task uuid)'),
     ('list_farm_team(p_farm_id uuid)'),
     ('log_audit_event()'),
+    ('log_task_event(p_task uuid, p_farm uuid, p_event text, p_detail text)'),
     ('log_vet_report_review()'),
     ('my_access(p_farm_id uuid)'),
     ('next_farm_code(p_farm_id uuid, p_prefix text)'),
@@ -97,7 +113,10 @@ expected_functions(sig) as (values
     ('set_member_status(p_member_id uuid, p_status text)'),
     ('set_task_completed_at()'),
     ('storage_path_farm(p_name text)'),
-    ('storage_path_report(p_name text)')
+    ('storage_path_report(p_name text)'),
+    ('task_assignee_history_trigger()'),
+    ('task_evidence_history_trigger()'),
+    ('task_history_trigger()')
 ),
 expected_triggers(name) as (values
     ('animal_events.guard_ref_animal_events'),
@@ -105,6 +124,7 @@ expected_triggers(name) as (values
     ('blog_posts.audit_blog_posts'),
     ('blog_posts.guard_blog_featured_image_trigger'),
     ('blog_posts.guard_blog_post'),
+    ('calendar_events.audit_calendar_events'),
     ('crop_activities.guard_ref_crop_activities'),
     ('crop_cycles.audit_crop_cycles'),
     ('crop_cycles.guard_ref_crop_cycles'),
@@ -132,10 +152,17 @@ expected_triggers(name) as (values
     ('settings.guard_settings_trigger'),
     ('supplier_purchases.guard_ref_supplier_purch'),
     ('suppliers.audit_suppliers'),
+    ('task_assignees.guard_task_assignee_trigger'),
+    ('task_assignees.task_assignee_history_trigger'),
+    ('task_attachments.guard_task_attachment_count_trigger'),
+    ('task_attachments.task_evidence_history_trigger'),
+    ('task_checklist_items.guard_checklist_item_trigger'),
+    ('task_recurrences.guard_task_recurrence_trigger'),
     ('tasks.audit_tasks'),
     ('tasks.guard_task_insert_trigger'),
     ('tasks.guard_task_update_trigger'),
     ('tasks.set_task_completed_at_trigger'),
+    ('tasks.task_history_trigger'),
     ('user_preferences.guard_user_preferences_trigger'),
     ('vet_assignments.audit_vet_assignments'),
     ('vet_assignments.guard_vet_assignment_trigger'),
@@ -168,7 +195,7 @@ problems as (
     from expected_tables e where e.name not in (select name from have_tables)
   union all
   select 'MISSING STORAGE BUCKET', b.id
-    from (values ('site-media'), ('private-media'), ('vet-reports')) b(id)
+    from (values ('site-media'), ('private-media'), ('vet-reports'), ('task-files')) b(id)
     where not exists (select 1 from storage.buckets sb where sb.id = b.id)
   union all
   select 'RLS DISABLED', h.name
@@ -206,7 +233,7 @@ problems as (
   select 'VETERINARIAN TOO WIDE', rp.permission_key
     from role_permissions rp join roles r on r.id = rp.role_id
     where r.name = 'Veterinarian'
-      and rp.permission_key not in ('veterinary.create', 'veterinary.edit', 'livestock.view_assigned', 'tasks.view_own', 'tasks.complete')
+      and rp.permission_key not in ('veterinary.create', 'veterinary.edit', 'livestock.view_assigned', 'tasks.view_own', 'tasks.complete', 'calendar.view')
   union all
   -- SECURITY DEFINER functions callable by anonymous visitors. Only the
   -- membership/permission helpers are allowed to be (see BUILD_LOG.md).
@@ -214,7 +241,7 @@ problems as (
     from pg_proc p join pg_namespace n on n.oid = p.pronamespace
     where n.nspname = 'public' and p.prosecdef and p.prorettype <> 'trigger'::regtype
       and has_function_privilege('anon', p.oid, 'execute')
-      and p.proname not in ('is_farm_member', 'has_farm_role', 'has_permission', 'is_platform_admin', 'is_assigned_animal')
+      and p.proname not in ('is_farm_member', 'has_farm_role', 'has_permission', 'is_platform_admin', 'is_assigned_animal', 'is_task_assignee')
 )
 select kind, detail from problems
 union all
