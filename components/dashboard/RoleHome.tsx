@@ -25,11 +25,18 @@ const SECTIONS = [
 export async function RoleHome({ name, access }: { name: string; access: Access }) {
   const supabase = createClient();
   const { data: { user } } = await supabase.auth.getUser();
-  const { data: tasks } = user
-    ? await supabase.from("tasks").select("id, title, status, due_date, priority")
-        .eq("assigned_to", user.id).neq("status", "Completed").neq("status", "Cancelled")
-        .order("due_date", { ascending: true, nullsFirst: false }).limit(8)
-    : { data: [] };
+  // Tasks assigned to me (a task can have several assignees).
+  let tasks: { id: string; title: string; status: string; due_date: string | null }[] = [];
+  if (user) {
+    const { data: mine } = await supabase.from("task_assignees").select("task_id").eq("user_id", user.id);
+    const ids = (mine ?? []).map((m) => m.task_id);
+    if (ids.length) {
+      const { data } = await supabase.from("tasks").select("id, title, status, due_date").in("id", ids)
+        .neq("status", "Completed").neq("status", "Cancelled")
+        .order("due_date", { ascending: true, nullsFirst: false }).limit(8);
+      tasks = data ?? [];
+    }
+  }
   const links = SECTIONS.filter((s) => access.permissions.includes(s.perm));
 
   return (
@@ -41,11 +48,11 @@ export async function RoleHome({ name, access }: { name: string; access: Access 
 
         <section className="mb-8">
           <h3 className="text-sm font-extrabold uppercase tracking-wide mb-3">Your tasks</h3>
-          {(tasks ?? []).length === 0 ? (
+          {tasks.length === 0 ? (
             <p className="text-sm text-ink-soft bg-white border border-border rounded-md p-5">You&apos;re all caught up. Nothing is assigned to you.</p>
           ) : (
             <ul className="bg-white border border-border rounded-md divide-y divide-border">
-              {tasks!.map((t) => (
+              {tasks.map((t) => (
                 <li key={t.id}>
                   <Link href={`/dashboard/tasks/${t.id}`} className="px-5 py-3.5 flex items-center justify-between gap-3 hover:bg-surface">
                     <span><b className="text-sm">{t.title}</b>{t.due_date && <span className="text-xs text-ink-soft"> · due {new Date(t.due_date).toLocaleDateString("en-GB")}</span>}</span>
