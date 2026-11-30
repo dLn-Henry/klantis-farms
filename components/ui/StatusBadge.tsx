@@ -39,6 +39,8 @@ const STATUS_STYLES: Record<string, string> = {
   Draft: "bg-surface text-ink-soft",
   "Maintenance Due": "bg-[#FDF3E3] text-[#B4801F]",
 
+  "Awaiting Verification": "bg-[#EAF1F8] text-[#2878A8]",
+  Overdue: "bg-[#FDEDED] text-[#C62828]",
   Quarantined: "bg-[#EAF1F8] text-[#2878A8]",
   Invited: "bg-[#EAF1F8] text-[#2878A8]",
   Sold: "bg-surface text-ink-soft",
