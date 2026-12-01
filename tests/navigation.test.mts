@@ -7,7 +7,7 @@ let fails = 0;
 const t = (n: string, ok: boolean, extra = "") => { console.log(ok ? "PASS" : "FAIL", n, ok ? "" : extra); if (!ok) fails++; };
 
 // ---- permission keys that exist in the database catalogue (migrations) ----
-const sql = ["0018_roles_permissions.sql", "0019_strict_role_boundaries.sql"]
+const sql = ["0018_roles_permissions.sql", "0019_strict_role_boundaries.sql", "0022_tasks_and_calendar.sql"]
   .map((f) => fs.readFileSync(path.join(root, "supabase/migrations", f), "utf8")).join("\n");
 const catalogue = new Set(Array.from(sql.matchAll(/\('([a-z_]+\.[a-z_]+)',\s*'[a-z_]+',\s*'[a-z_]+',/g)).map((m) => m[1]));
 t("catalogue parsed", catalogue.size > 70, String(catalogue.size));
@@ -36,7 +36,7 @@ t("group titles satisfy the database's name rule", nav.GROUP_TITLES.every((g) =>
 t("every href satisfies the database's favourite rule", nav.ALL_ITEMS.every((i) => /^\/dashboard(\/[a-z0-9-]+){0,3}$/.test(i.href)));
 
 // ---- role-aware visibility, using the real role matrix from migration 0019 ----
-const m19 = fs.readFileSync(path.join(root, "supabase/migrations/0019_strict_role_boundaries.sql"), "utf8");
+const m19 = ["0019_strict_role_boundaries.sql", "0022_tasks_and_calendar.sql"].map((f) => fs.readFileSync(path.join(root, "supabase/migrations", f), "utf8")).join("\n");
 const grants = new Map<string, Set<string>>();
 for (const m of m19.matchAll(/\('([A-Za-z ]+)',\s*'([a-z_]+\.[a-z_]+)'\)/g)) {
   if (!grants.has(m[1])) grants.set(m[1], new Set());
@@ -49,7 +49,7 @@ const labels = (role: string, planned = false) => {
 };
 t("owner sees every live item", nav.ALL_ITEMS.filter((i) => i.status === "live").every((i) => labels("Farm Owner").includes(i.label)));
 const vet = labels("Veterinarian");
-t("vet sees ONLY Dashboard, Notifications, Veterinary, Tasks", JSON.stringify(vet) === JSON.stringify(["Dashboard", "Notifications", "Veterinary", "Tasks"]), vet.join(", "));
+t("vet sees ONLY Dashboard, Notifications, Veterinary, Tasks, Calendar", JSON.stringify(vet) === JSON.stringify(["Dashboard", "Notifications", "Veterinary", "Tasks", "Calendar"]), vet.join(", "));
 const worker = labels("Farm Worker");
 t("worker: no finance, media, settings, users", !["Finance", "Media", "Settings", "Users", "Audit Log"].some((x) => worker.includes(x)), worker.join(", "));
 t("worker sees Livestock, Crops, Tasks", ["Livestock", "Crops", "Tasks"].every((x) => worker.includes(x)));
@@ -59,8 +59,8 @@ const aud = labels("Auditor");
 t("auditor: no Media, no Settings, but Audit Log", !aud.includes("Media") && !aud.includes("Settings") && aud.includes("Audit Log"), aud.join(", "));
 t("only Owner/Manager see Media", ["Farm Owner", "Farm Manager"].every((r) => labels(r).includes("Media")) &&
   ["Veterinarian", "Farm Worker", "Accountant", "Agronomist", "Equipment Officer", "Procurement Officer", "Inventory Officer", "Sales Manager", "Auditor"].every((r) => !labels(r).includes("Media")));
-t("planned items hidden when 'show coming soon' is off", labels("Farm Owner", false).every((l) => !["Calendar", "Biosecurity", "Documents"].includes(l)));
-t("planned items shown when on (owner)", ["Calendar", "Biosecurity", "Documents", "Approvals"].every((l) => labels("Farm Owner", true).includes(l)));
+t("planned items hidden when 'show coming soon' is off", labels("Farm Owner", false).every((l) => !["Biosecurity", "Documents"].includes(l)));
+t("planned items shown when on (owner)", ["Attendance & Timesheets", "Biosecurity", "Documents", "Approvals"].every((l) => labels("Farm Owner", true).includes(l)));
 const vetP = labels("Veterinarian", true);
 t("vet doesn't get finance-ish planned items", !vetP.includes("Planning & Forecasting") && !vetP.includes("Documents") && !vetP.includes("Procurement"), vetP.join(", "));
 t("a person with no permissions sees only Dashboard + Notifications", JSON.stringify(nav.visibleGroups(new Set(), false).flatMap((g) => g.items.map((i) => i.label))) === JSON.stringify(["Dashboard", "Notifications"]));
@@ -68,11 +68,12 @@ t("a person with no permissions sees only Dashboard + Notifications", JSON.strin
 // ---- active page matching ----
 t("longest match wins", nav.itemForPath("/dashboard/veterinary/animals/abc")?.href === "/dashboard/veterinary");
 t("/dashboard only matches exactly", nav.itemForPath("/dashboard")?.href === "/dashboard" && nav.itemForPath("/dashboard/nope")?.href === undefined);
-t("planned routes never count as active", nav.itemForPath("/dashboard/calendar") === undefined);
+t("planned routes never count as active", nav.itemForPath("/dashboard/biosecurity") === undefined);
 
 // ---- quick actions by role ----
 const qa = (role: string) => nav.QUICK_ACTIONS.filter((a) => (role === "Farm Owner" ? all : grants.get(role)!).has(a.perm)).map((a) => a.label);
 t("vet's quick-create is only 'Submit vet report'", JSON.stringify(qa("Veterinarian")) === JSON.stringify(["Submit vet report"]), qa("Veterinarian").join(", "));
 t("auditor has no quick-create actions", qa("Auditor").length === 0);
+t("only Owner/Manager can add calendar events", qa("Farm Owner").includes("Add calendar event") && qa("Farm Manager").includes("Add calendar event") && !qa("Farm Worker").includes("Add calendar event") && !qa("Auditor").includes("Add calendar event"));
 t("only the Owner can 'Add team member'", qa("Farm Owner").includes("Add team member") && !qa("Farm Manager").includes("Add team member"));
 process.exitCode = fails ? 1 : 0;
