@@ -17,8 +17,9 @@ and a live test against a real Postgres all exist (see BUILD_LOG.md).
             editor (0020). (Vet-report photos shipped in 0019.)
       - [x] 1D Navigation: 9 groups, role-aware, Ctrl+K search, quick-create,
             mobile nav, favourites/recents, "planned" badges (0021)
-      - [ ] 1E Tasks and calendar: multiple assignees, checklists, recurrence,
-            photo evidence, shared calendar
+      - [x] 1E Tasks and calendar: several assignees, checklists, photo evidence,
+            verification (no self-approval), recurring tasks, history, shared
+            calendar (0022). Farm diary + attendance/timesheets come next.
       - [ ] 1F Notification centre (in-app, deduplicated, preferences; Brevo
             email after)
       - [ ] 1G Approval centre (one queue over vet + harvest approvals)

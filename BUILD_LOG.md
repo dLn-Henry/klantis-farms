@@ -179,6 +179,46 @@ tests/navigation.test.mts` (26). Not done here (later): saved views/filters,
 breadcrumbs, multi-farm switcher UI (architecture is ready: `farmId` flows from
 `getAccess()`), notification counts (1F).
 
+### 0022 - tasks and calendar (Phase 1E)
+Extends the existing `tasks` table (nothing replaced):
+- **Several assignees**: `task_assignees` is the single source (the old
+  `tasks.assigned_to` is migrated and dropped, so there are not two truths).
+  `is_task_assignee()` / `can_view_task()` helpers keep policies simple and
+  recursion-free. Below manager, `tasks.view_own` = tasks you're an assignee of.
+- **Workflow** (`guard_task_update`): Pending -> In Progress -> Completed. A task
+  may `requires_verification`: the assignee SUBMITS (Awaiting Verification), then
+  someone with `tasks.verify` (Owner/Manager) approves, or sends back with a
+  mandatory note (back to In Progress). Nobody can verify a task they submitted
+  themselves (even the Owner). `requires_evidence` = at least one photo before
+  submitting/finishing. Verification fields are system-managed (a forged
+  `verified_by` is ignored). Only Owner/Manager cancel or reopen.
+- **Checklists** (max 30; assignees tick, only editors add/rename/remove; `done_by`
+  / `done_at` set by the database) with progress.
+- **Files** (`task-files` private bucket, `<farm>/<task>/...`): Instructions (set
+  by managers) and Evidence (assignee, while the task is open); max 15, 5 MB,
+  images/PDF; server re-checks real bytes.
+- **History** (`task_events`, written only by triggers): created, assigned,
+  status changes, submitted, rejected (with the note), verified, evidence added.
+- **Recurring tasks** (`task_recurrences`, daily/weekly/monthly, assignees,
+  checklist, flags): `generate_recurring_tasks()` is idempotent (unique index),
+  creates occurrences for the next 14 days, copies assignees/checklist/flags, and
+  is called when someone opens Tasks or Calendar (a scheduled job can call it too).
+  Only that function can create a recurring occurrence (`klantis.generating`).
+  Recurrences are stopped, never deleted (history stays).
+- **Calendar**: `calendar_events` (Event/Appointment/Deadline/Reminder, multi-day,
+  optional times; managers add) plus, read-only, tasks (by due date), open vet
+  visits and expected harvests. Every source is read through RLS (a worker sees
+  only their tasks, a vet only their visits). Everyone with a role sees farm
+  events (`calendar.view`); `calendar.manage` is Owner/Manager only.
+- "Assigned" and "Overdue" are derived (assignees exist / due date passed), not
+  stored, so they can't go stale. Task list shows real counts, filters, per-person
+  workload (managers); no sample figures.
+Tested: `supabase/tests/run.sh` 353 cases (+116 for 0022: visibility,
+assigning, workflow, no self-verification, evidence, checklist, files, recurrence
+idempotence/forgery, calendar, history); `tests/calendar.test.mts` (46);
+`tests/navigation.test.mts` (27). Known follow-ups: farm diary and
+attendance/timesheets (next in Workforce), task notifications (1F), reminders.
+
 ## Verifying a database matches the repo
 
 `supabase/verify_schema.sql` is a read-only script (paste into the Supabase
