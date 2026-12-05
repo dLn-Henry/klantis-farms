@@ -51,7 +51,7 @@ export const NAV_GROUPS: NavGroup[] = [
   ] },
   { title: "Workforce & Planning", items: [
     L("Tasks", "/dashboard/tasks", ListChecks, ["tasks.view", "tasks.view_own"], "todo assignments jobs"),
-    P("Calendar", "/dashboard/calendar", Calendar, ["tasks.view", "tasks.view_own"], "schedule events"),
+    L("Calendar", "/dashboard/calendar", Calendar, "calendar.view", "schedule events appointments deadlines"),
     P("Farm Diary", "/dashboard/diary", BookOpen, ["tasks.view", "livestock.view", "crops.view"], "log journal observations"),
     P("Attendance & Timesheets", "/dashboard/attendance", Clock, ["team.view"], "clock in workforce hours leave"),
     P("Planning & Forecasting", "/dashboard/planning", TrendingUp, ["dashboard.overview"], "forecast budget season"),
@@ -115,6 +115,7 @@ export const QUICK_ACTIONS: QuickAction[] = [
   { label: "Add supplier", href: "/dashboard/suppliers/new", icon: Truck, perm: "suppliers.create" },
   { label: "Add equipment", href: "/dashboard/equipment/new", icon: Wrench, perm: "equipment.create" },
   { label: "New blog post", href: "/dashboard/blog/new", icon: Newspaper, perm: "content.create" },
+  { label: "Add calendar event", href: "/dashboard/calendar", icon: Calendar, perm: "calendar.manage" },
   { label: "Add team member", href: "/dashboard/users/new", icon: UserPlus, perm: "team.assign_roles" },
 ];
 export const QUICK_ICON = Plus;

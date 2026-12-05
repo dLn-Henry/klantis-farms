@@ -39,7 +39,7 @@ In your Supabase project dashboard, go to **SQL Editor**. Open each file in
 time, in numeric order**. Later files depend on earlier ones. If one errors,
 stop and read the error; don't skip ahead.
 
-Run **every** file, `0001` through `0021` (see `BUILD_LOG.md` for what each
+Run **every** file, `0001` through `0022` (see `BUILD_LOG.md` for what each
 one does). `0007` is safe to run even if you've effectively got it already
 (it is idempotent).
 
@@ -70,6 +70,15 @@ notify pgrst, 'reload schema';
 
 Alternatively, with the Supabase CLI installed and the project linked
 (`npx supabase link`), `npx supabase db push` applies all migrations at once.
+
+### About migration 0022 (tasks and calendar)
+
+Run `0022` after `0021`, **before** deploying the matching code (it changes the
+`tasks` table: `assigned_to` becomes the `task_assignees` table; existing
+assignments are copied across). Then use Dashboard -> Tasks (assign several
+people, checklists, photo evidence, verification), Tasks -> Recurring, and the
+Calendar. To create recurring tasks on a schedule even when nobody opens the
+page, call `select generate_recurring_tasks('<farm id>')` from a scheduled job.
 
 ### About migration 0021 (dashboard preferences)
 
