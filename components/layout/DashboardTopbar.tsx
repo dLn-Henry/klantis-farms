@@ -3,10 +3,11 @@
 import { useState, useEffect } from "react";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
-import { Search, Bell, ChevronDown, LogOut, Globe, Plus, UserRound } from "lucide-react";
+import { Search, ChevronDown, LogOut, Globe, Plus, UserRound } from "lucide-react";
 import { useShell } from "@/components/layout/DashboardShell";
 import { QUICK_ACTIONS } from "@/lib/navigation";
 import { createClient } from "@/lib/supabase/client";
+import { NotificationBell } from "@/components/notifications/NotificationBell";
 
 export function DashboardTopbar({ title }: { title: string }) {
   const router = useRouter();
@@ -71,9 +72,7 @@ export function DashboardTopbar({ title }: { title: string }) {
           </div>
         )}
 
-        <Link href="/dashboard/notifications" className="w-9 h-9 rounded-full flex items-center justify-center hover:bg-surface" aria-label="Notifications">
-          <Bell size={17} />
-        </Link>
+        <NotificationBell />
 
         <div className="relative pl-3 border-l border-border ml-1">
           <button onClick={() => setMenuOpen((v) => !v)} className="flex items-center gap-2.5">

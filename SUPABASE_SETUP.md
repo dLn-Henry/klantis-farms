@@ -39,7 +39,7 @@ In your Supabase project dashboard, go to **SQL Editor**. Open each file in
 time, in numeric order**. Later files depend on earlier ones. If one errors,
 stop and read the error; don't skip ahead.
 
-Run **every** file, `0001` through `0022` (see `BUILD_LOG.md` for what each
+Run **every** file, `0001` through `0023` (see `BUILD_LOG.md` for what each
 one does). `0007` is safe to run even if you've effectively got it already
 (it is idempotent).
 
@@ -70,6 +70,16 @@ notify pgrst, 'reload schema';
 
 Alternatively, with the Supabase CLI installed and the project linked
 (`npx supabase link`), `npx supabase db push` applies all migrations at once.
+
+### About migration 0023 (notification centre)
+
+Run `0023` after `0022` (it stops with "Run migration 0022 first" otherwise).
+It adds `notification_types`, `notifications` and `notification_preferences`,
+and triggers on tasks, vet reports, vet assignments, harvests and stock levels.
+Nothing needs configuring: due-soon and overdue reminders are created when the
+bell loads (`refresh_my_notifications()`), so no scheduler is required. Existing
+history is not back-filled; only new events notify. Then Dashboard ->
+Notifications (and Preferences). Re-run `verify_schema.sql` afterwards.
 
 ### About migration 0022 (tasks and calendar)
 

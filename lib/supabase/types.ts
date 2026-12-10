@@ -152,6 +152,28 @@ export type Database = {
         Update: Partial<Database["public"]["Tables"]["veterinary_reports"]["Row"]>;
         Relationships: [];
       };
+      notification_preferences: {
+        Row: { user_id: string; type_key: string; in_app: boolean; email: boolean; updated_at: string };
+        Insert: Partial<Database["public"]["Tables"]["notification_preferences"]["Row"]>;
+        Update: Partial<Database["public"]["Tables"]["notification_preferences"]["Row"]>;
+        Relationships: [];
+      };
+      notification_types: {
+        Row: { key: string; label: string; category: string; description: string; can_mute: boolean; sort_order: number };
+        Insert: Partial<Database["public"]["Tables"]["notification_types"]["Row"]>;
+        Update: Partial<Database["public"]["Tables"]["notification_types"]["Row"]>;
+        Relationships: [];
+      };
+      notifications: {
+        Row: {
+          id: string; farm_id: string; recipient_id: string; type_key: string; severity: string; title: string;
+          body: string | null; entity_type: string | null; entity_id: string | null; link: string | null;
+          actor_id: string | null; dedupe_key: string | null; read_at: string | null; created_at: string;
+        };
+        Insert: Partial<Database["public"]["Tables"]["notifications"]["Row"]>;
+        Update: Partial<Database["public"]["Tables"]["notifications"]["Row"]>;
+        Relationships: [];
+      };
       user_preferences: {
         Row: { user_id: string; favourites: string[]; collapsed_groups: string[]; show_planned: boolean; updated_at: string };
         Insert: Partial<Database["public"]["Tables"]["user_preferences"]["Row"]>;
@@ -431,6 +453,10 @@ export type Database = {
       };
       set_member_status: {
         Args: { p_member_id: string; p_status: string };
+        Returns: undefined;
+      };
+      refresh_my_notifications: {
+        Args: Record<string, never>;
         Returns: undefined;
       };
       generate_recurring_tasks: {

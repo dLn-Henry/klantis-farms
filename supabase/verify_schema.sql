@@ -11,6 +11,9 @@
 -- ============================================================================
 with
 expected_tables(name) as (values
+    ('notification_preferences'),
+    ('notification_types'),
+    ('notifications'),
     ('animal_events'),
     ('animals'),
     ('audit_log'),
@@ -61,6 +64,17 @@ expected_tables(name) as (values
     ('veterinary_reports')
 ),
 expected_functions(sig) as (values
+    ('guard_notification_preference()'),
+    ('guard_notification_update()'),
+    ('notify(p_farm uuid, p_recipient uuid, p_type text, p_severity text, p_title text, p_body text, p_entity_type text, p_entity_id uuid, p_link text, p_actor uuid, p_dedupe text, p_once boolean)'),
+    ('notify_harvest()'),
+    ('notify_permission_holders(p_farm uuid, p_perm text, p_exclude uuid, p_type text, p_severity text, p_title text, p_body text, p_entity_type text, p_entity_id uuid, p_link text, p_actor uuid, p_dedupe text)'),
+    ('notify_stock_level()'),
+    ('notify_task_assigned()'),
+    ('notify_task_status()'),
+    ('notify_vet_assignment()'),
+    ('notify_vet_report()'),
+    ('refresh_my_notifications()'),
     ('add_farm_member(p_farm_id uuid, p_email text, p_role_names text[])'),
     ('apply_inventory_transaction()'),
     ('audit_vet_assignment()'),
@@ -119,6 +133,14 @@ expected_functions(sig) as (values
     ('task_history_trigger()')
 ),
 expected_triggers(name) as (values
+    ('harvests.harvests_notify'),
+    ('inventory_items.inventory_items_notify'),
+    ('notification_preferences.notification_preferences_guard'),
+    ('notifications.notifications_guard_update'),
+    ('task_assignees.task_assignees_notify'),
+    ('tasks.tasks_notify_status'),
+    ('vet_assignments.vet_assignments_notify'),
+    ('veterinary_reports.veterinary_reports_notify'),
     ('animal_events.guard_ref_animal_events'),
     ('animals.audit_animals'),
     ('blog_posts.audit_blog_posts'),
@@ -234,6 +256,16 @@ problems as (
     from role_permissions rp join roles r on r.id = rp.role_id
     where r.name = 'Veterinarian'
       and rp.permission_key not in ('veterinary.create', 'veterinary.edit', 'livestock.view_assigned', 'tasks.view_own', 'tasks.complete', 'calendar.view')
+  union all
+  -- Notifications (0023): clients must never be able to create one, and the
+  -- internal creators must not be callable from the API.
+  select 'NOTIFICATIONS INSERTABLE BY CLIENT', polname::text
+    from pg_policy where polrelid = 'public.notifications'::regclass and polcmd in ('a', '*')
+  union all
+  select 'NOTIFY CALLABLE BY CLIENT', p.proname
+    from pg_proc p join pg_namespace n on n.oid = p.pronamespace
+    where n.nspname = 'public' and p.proname in ('notify', 'notify_permission_holders')
+      and (has_function_privilege('anon', p.oid, 'execute') or has_function_privilege('authenticated', p.oid, 'execute'))
   union all
   -- SECURITY DEFINER functions callable by anonymous visitors. Only the
   -- membership/permission helpers are allowed to be (see BUILD_LOG.md).

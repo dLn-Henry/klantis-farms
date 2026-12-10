@@ -14,7 +14,7 @@ the same commit whenever something in this list changes.
 | `0003_inventory.sql` | inventory_items / inventory_transactions. Ledger trigger (`apply_inventory_transaction`) is the only thing meant to change `quantity`. |
 | `0004_commerce.sql` | products, customers, orders, order_items. |
 | `0005_business_ops.sql` | suppliers, supplier_purchases, equipment, maintenance_records, expenses, income_records. |
-| `0006_content_and_system.sql` | blog_posts, audit_log (append-only, has its own trigger), settings, notifications. |
+| `0006_content_and_system.sql` | blog_posts, audit_log (append-only, has its own trigger), settings. (An earlier version of this line also listed a `notifications` table; none existed until 0023.) |
 | `0007_rls_patch_reference_tables.sql` | RLS for species/breeds/crop_types/product_categories/roles. Idempotent (drop-if-exists + create) — safe to run twice, safe on a fresh DB even though 0001/0002/0004 now also create these policies. |
 | `0008_role_enforcement_and_gaps.sql` | `has_farm_role()` helper. BEFORE UPDATE approval guards on veterinary_reports/harvests (no self-review, role-restricted). `orders.payment_status` and `inventory_items.quantity` locked to service_role / the ledger trigger via **revoke-whole-table-then-grant-an-allowlist** (a column-specific REVOKE alone does NOT retract an already-granted whole-table privilege — verified live, don't redo that mistake). Customer self-access SELECT policies. Co-member profile visibility. `settings.is_public`. |
 | `0009_tasks.sql` | tasks table. `completed_at` is derived by trigger from status, never independently settable. |
@@ -218,6 +218,41 @@ assigning, workflow, no self-verification, evidence, checklist, files, recurrenc
 idempotence/forgery, calendar, history); `tests/calendar.test.mts` (46);
 `tests/navigation.test.mts` (27). Known follow-ups: farm diary and
 attendance/timesheets (next in Workforce), task notifications (1F), reminders.
+
+### 0023 - notification centre (Phase 1F)
+
+- **Tables**: `notification_types` (catalogue: label, category, `can_mute`),
+  `notifications` (own rows only; severity info/success/warning/critical; same-site
+  `/dashboard/...` deep link; `dedupe_key`), `notification_preferences` (per person
+  and type; `email` column reserved for the Brevo step, not delivered yet).
+- **Nobody can create one from the client.** No INSERT policy exists; rows come only
+  from the internal `notify()` / `notify_permission_holders()` (EXECUTE revoked from
+  every API role; `verify_schema.sql` fails if that changes). A person can only flip
+  read/unread (guard trigger) or dismiss their own.
+- **Recipients by permission, at the moment of the event, active members only**:
+  task assigned (not to yourself), awaiting verification (`tasks.verify` holders, not
+  the submitter), verified / sent back (submitter, with the reason), cancelled
+  (assignees); vet report submitted (`veterinary.review`), reviewed (the vet), animal
+  assigned (the vet); harvest awaiting approval / approved; low stock and out of
+  stock (`inventory.adjust`; out-of-stock is *critical* and cannot be muted).
+- **De-duplication**: one unread per (person, key). Reminders (task due soon /
+  overdue, vet visit overdue) fire **once** per item even after being read.
+  Low-stock and out-of-stock use separate keys (a first draft shared one key and the
+  out-of-stock alert was swallowed; caught by the tests).
+- **Reminders without a scheduler**: `refresh_my_notifications()` acts only on the
+  caller's own items, runs when the bell loads / inbox opens, and prunes read items
+  older than 90 days. Dates use the database's `current_date` (UTC = Ghana time).
+- **App**: bell with real unread badge (hidden at 0, "99+" cap, polls every 60 s and on
+  focus), latest-six dropdown, inbox page (All/Unread + category chips, mark
+  read/unread, mark all read, dismiss, clear read), preferences page. Links are
+  re-validated client-side (`safeLink`).
+- **Not yet**: email (Brevo) and push; order/payment notifications (arrive with
+  checkout); a mobile "Alerts" tab badge; realtime delivery; no back-fill of events
+  from before 0023.
+Tested: `supabase/tests/run.sh` 429 cases (+76 for 0023); `tests/notifications.test.mts`
+(33, incl. a check that every type the SQL sends exists in the catalogue). Harness
+note: `harness.sql` grants EXECUTE on all functions, which hides revokes; the 0023
+suite re-applies the real revokes first.
 
 ## Verifying a database matches the repo
 

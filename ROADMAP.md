@@ -20,8 +20,10 @@ and a live test against a real Postgres all exist (see BUILD_LOG.md).
       - [x] 1E Tasks and calendar: several assignees, checklists, photo evidence,
             verification (no self-approval), recurring tasks, history, shared
             calendar (0022). Farm diary + attendance/timesheets come next.
-      - [ ] 1F Notification centre (in-app, deduplicated, preferences; Brevo
-            email after)
+      - [x] 1F Notification centre: in-app, event-driven, de-duplicated,
+            severity, read/unread, preferences, deep links, live unread count
+            in the bell (0023). Brevo email is the next sub-step (`email`
+            preference column is already reserved); push later.
       - [ ] 1G Approval centre (one queue over vet + harvest approvals)
       - [ ] 1H Farm Command Centre dashboard (role-adaptive, real data only)
 - [ ] **Phase 2 - Real products linked to inventory.**
