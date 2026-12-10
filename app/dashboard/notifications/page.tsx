@@ -1,34 +1,58 @@
 import type { Metadata } from "next";
-import { Bell, ListChecks, Package, Stethoscope, ClipboardCheck } from "lucide-react";
+import Link from "next/link";
+import { BellOff, Settings2 } from "lucide-react";
 import { DashboardTopbar } from "@/components/layout/DashboardTopbar";
+import { NotificationList } from "@/components/notifications/NotificationList";
+import { getMyNotifications, refreshMyNotifications } from "@/lib/data/repositories/notifications";
+import { CATEGORIES } from "@/lib/notifications";
 
 export const metadata: Metadata = { title: "Notifications" };
+export const dynamic = "force-dynamic";
 
-// Honest placeholder: the notification centre is the next piece of work (1F).
-// Nothing here is a made-up alert and the bell shows no fake unread count.
-const WILL_COVER = [
-  { icon: ListChecks, text: "Tasks assigned to you, due soon or overdue" },
-  { icon: ClipboardCheck, text: "Reports and harvests waiting for your approval" },
-  { icon: Stethoscope, text: "Animals needing attention and vaccinations due" },
-  { icon: Package, text: "Stock running low or about to expire" },
-];
+export default async function NotificationsPage({ searchParams }: { searchParams: { filter?: string; category?: string } }) {
+  await refreshMyNotifications();   // create any due-soon / overdue reminders (idempotent)
+  const unreadOnly = searchParams.filter === "unread";
+  const category = (CATEGORIES as readonly string[]).includes(searchParams.category ?? "") ? searchParams.category : undefined;
+  const items = await getMyNotifications({ unreadOnly, category });
 
-export default function NotificationsPage() {
+  const href = (f?: string, c?: string) => {
+    const p = new URLSearchParams();
+    if (f) p.set("filter", f);
+    if (c) p.set("category", c);
+    const s = p.toString();
+    return `/dashboard/notifications${s ? `?${s}` : ""}`;
+  };
+  const chip = (active: boolean) => `px-3 py-1.5 rounded-full text-xs font-bold border ${active ? "bg-green text-white border-green" : "bg-white border-border hover:border-green"}`;
+
   return (
     <>
       <DashboardTopbar title="Notifications" />
-      <div className="p-6 lg:p-8">
-        <div className="max-w-[560px] bg-white border border-border rounded-md p-8">
-          <span className="w-12 h-12 rounded-full bg-mist flex items-center justify-center mb-4"><Bell size={22} className="stroke-green" /></span>
-          <span className="text-[11px] font-extrabold uppercase tracking-wide bg-[#FDF3E3] text-[#8A5A00] px-2 py-1 rounded">Coming soon</span>
-          <h2 className="text-lg font-extrabold mt-3 mb-1.5">Your notification centre</h2>
-          <p className="text-sm text-ink-soft mb-5">When it&apos;s ready, important things will appear here and link straight to the record. For example:</p>
-          <ul className="space-y-3">
-            {WILL_COVER.map((w) => (
-              <li key={w.text} className="flex items-center gap-3 text-sm"><w.icon size={16} className="stroke-green flex-shrink-0" /> {w.text}</li>
-            ))}
-          </ul>
+      <div className="p-6 lg:p-8 max-w-[860px]">
+        <div className="flex flex-wrap items-center justify-between gap-3 mb-5">
+          <div>
+            <h2 className="text-lg font-extrabold">Notifications</h2>
+            <p className="text-sm text-ink-soft mt-0.5">Things that need you, linked straight to the record.</p>
+          </div>
+          <Link href="/dashboard/notifications/preferences" className="btn-outline"><Settings2 size={15} /> Preferences</Link>
         </div>
+
+        <div className="flex flex-wrap gap-2 mb-5" aria-label="Filter notifications">
+          <Link href={href(undefined, category)} className={chip(!unreadOnly)}>All</Link>
+          <Link href={href("unread", category)} className={chip(unreadOnly)}>Unread</Link>
+          <span className="w-px bg-border mx-1" aria-hidden />
+          <Link href={href(unreadOnly ? "unread" : undefined)} className={chip(!category)}>Everything</Link>
+          {CATEGORIES.map((c) => <Link key={c} href={href(unreadOnly ? "unread" : undefined, c)} className={chip(category === c)}>{c}</Link>)}
+        </div>
+
+        {items.length === 0 ? (
+          <div className="bg-white border border-border rounded-md p-10 text-center">
+            <span className="w-12 h-12 rounded-full bg-mist inline-flex items-center justify-center mb-3"><BellOff size={22} className="stroke-green" /></span>
+            <p className="font-extrabold">{unreadOnly ? "Nothing unread." : "No notifications yet."}</p>
+            <p className="text-sm text-ink-soft mt-1">When something needs your attention — a task, an approval, low stock — it will appear here.</p>
+          </div>
+        ) : (
+          <NotificationList items={items} />
+        )}
       </div>
     </>
   );
