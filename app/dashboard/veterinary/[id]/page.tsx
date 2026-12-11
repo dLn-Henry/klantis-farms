@@ -8,6 +8,9 @@ import { getVetReportById } from "@/lib/data/repositories/vet-reports";
 import { getVetReportFiles } from "@/lib/data/repositories/vet-portal";
 import { VetAttachmentsPanel } from "@/components/dashboard/VetAttachmentsPanel";
 import { getAccess, can } from "@/lib/auth/access";
+import { ApprovalHistory } from "@/components/approvals/ApprovalHistory";
+import { VetResubmitForm } from "@/components/approvals/ResubmitForms";
+import { getHistoryFor } from "@/lib/data/repositories/approvals";
 import { createClient } from "@/lib/supabase/server";
 
 type Props = { params: { id: string }; searchParams?: { files?: string } };
@@ -18,7 +21,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
 }
 
 export default async function VetReportDetailPage({ params, searchParams }: Props) {
-  const [report, files, access] = await Promise.all([getVetReportById(params.id), getVetReportFiles(params.id), getAccess()]);
+  const [report, files, access, history] = await Promise.all([getVetReportById(params.id), getVetReportFiles(params.id), getAccess(), getHistoryFor("vet_report", params.id)]);
   if (!report) return notFound();
   const { data: { user } } = await createClient().auth.getUser();
   const currentUserId = user?.id;
@@ -33,6 +36,9 @@ export default async function VetReportDetailPage({ params, searchParams }: Prop
         </Link>
 
         <VetReportReview report={report} canReview={can(access, "veterinary.review") && report.submittedById !== currentUserId} />
+        {report.status === "Changes Requested" && report.submittedById === currentUserId && (
+          <VetResubmitForm id={report.id} note={report.reviewNote ?? ""} initial={{ reason: report.reason, findings: report.findings, diagnosis: report.diagnosis, treatmentPlan: report.treatmentPlan }} />
+        )}
         {files && (
           <VetAttachmentsPanel
             items={files.items}
@@ -43,6 +49,7 @@ export default async function VetReportDetailPage({ params, searchParams }: Prop
             partialUpload={searchParams?.files === "partial"}
           />
         )}
+        <ApprovalHistory events={history} />
       </div>
     </>
   );

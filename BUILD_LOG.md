@@ -219,6 +219,43 @@ idempotence/forgery, calendar, history); `tests/calendar.test.mts` (46);
 `tests/navigation.test.mts` (27). Known follow-ups: farm diary and
 attendance/timesheets (next in Workforce), task notifications (1F), reminders.
 
+### 0024 - approval centre (Phase 1G)
+
+- **Decisions**: Approve, Reject, Request changes. Reject and Request changes need a
+  reason (>= 3 characters) enforced in the database and mirrored in the UI. The
+  reviewer and time are stamped by the database; a client that sends `reviewed_by`
+  gets its value overwritten (tested).
+- **Rules (guard triggers, replacing the 0018 versions)**: nobody decides their own
+  submission; only holders of `veterinary.review` / `harvests.approve`; a decision is
+  only possible while the item is waiting; **Approved and Rejected are final** and
+  lock the content; reviewers can't edit the content (only the submitter can); review
+  notes can't be set except as part of a decision; harvest -> `Added to Inventory`
+  only from Approved. A recorder can now edit and resubmit their own open harvest
+  (new narrow RLS policy `harvests_update_recorder`).
+- **Request changes is not a dead end**: the submitter edits and resubmits (vet report
+  -> Submitted, harvest -> Recorded), which clears the old note, puts the item back in
+  the queue and notifies reviewers (own dedupe key so an unread original doesn't
+  swallow it; caught by the tests).
+- **History**: `approval_events` (Submitted, Edited, Resubmitted, Approved, Rejected,
+  Changes Requested; actor, note, time) written only by trigger; no insert/update/delete
+  policy and an immutability trigger (even a superuser update is refused). Visible to
+  `audit.view`, the item's reviewers and its submitter.
+- **Queue**: `approval_queue` view with `security_invoker`, so it can show nothing the
+  caller couldn't already open; `can_decide` is false for your own items.
+- **App**: `/dashboard/approvals` (To decide / My submissions: sent back + waiting /
+  Recent decisions), inline decision controls, the same controls on the vet report and
+  harvest pages (the harvest page had **no** approval UI before), review-note banner,
+  resubmit forms, history panel. The "Approvals" menu item is live for reviewers only
+  (vets and workers follow their items on their own pages and via notifications).
+  Notifications now carry the reviewer's reason; new type `harvest_returned`.
+- **Not done / be aware**: approving a harvest does **not** add stock. It never did, and
+  which inventory item a crop maps to is a decision for you. Expenses / timesheets /
+  leave / stock adjustments aren't in the queue yet (their modules don't exist).
+  Decisions taken before 0024 have no history rows. There is no "reopen" for a wrong
+  decision (deliberate: final means final; say if you want an Owner-only reopen).
+Tested: `supabase/tests/run.sh` 494 cases (+65 for 0024); `tests/approvals.test.mts` (31);
+`tests/notifications.test.mts` (33, now reads 0024 too).
+
 ### 0023 - notification centre (Phase 1F)
 
 - **Tables**: `notification_types` (catalogue: label, category, `can_mute`),

@@ -26,6 +26,7 @@ type VetReportRow = {
   status: string;
   reviewed_by: string | null;
   reviewed_at: string | null;
+  review_note?: string | null;
 };
 
 async function getAnimalTagMap(animalIds: string[]): Promise<Map<string, string>> {
@@ -59,6 +60,7 @@ function mapReport(row: VetReportRow, tagMap: Map<string, string>, nameMap: Map<
     status: row.status as VetReport["status"],
     reviewedBy: (row.reviewed_by && nameMap.get(row.reviewed_by)) || undefined,
     reviewedAt: row.reviewed_at ?? undefined,
+    reviewNote: row.review_note ?? undefined,
   };
 }
 
@@ -83,7 +85,7 @@ export async function getVetReportById(id: string): Promise<VetReport | undefine
   const { data, error } = await supabase
     .from("veterinary_reports")
     .select(
-      "id, code, animal_id, submitted_by, visit_date, reason, findings, diagnosis, treatment_plan, status, reviewed_by, reviewed_at"
+      "id, code, animal_id, submitted_by, visit_date, reason, findings, diagnosis, treatment_plan, status, reviewed_by, reviewed_at, review_note"
     )
     .eq("id", id)
     .single();

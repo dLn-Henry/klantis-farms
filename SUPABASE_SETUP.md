@@ -39,7 +39,7 @@ In your Supabase project dashboard, go to **SQL Editor**. Open each file in
 time, in numeric order**. Later files depend on earlier ones. If one errors,
 stop and read the error; don't skip ahead.
 
-Run **every** file, `0001` through `0023` (see `BUILD_LOG.md` for what each
+Run **every** file, `0001` through `0024` (see `BUILD_LOG.md` for what each
 one does). `0007` is safe to run even if you've effectively got it already
 (it is idempotent).
 
@@ -70,6 +70,18 @@ notify pgrst, 'reload schema';
 
 Alternatively, with the Supabase CLI installed and the project linked
 (`npx supabase link`), `npx supabase db push` applies all migrations at once.
+
+### About migration 0024 (approval centre)
+
+Run `0024` after `0023` (it stops with "Run migration 0023 first" otherwise).
+It adds a `review_note` to vet reports and harvests, `reviewed_by/at` to
+harvests, two new harvest statuses (`Rejected`, `Changes Requested`), the
+append-only `approval_events` history and the `approval_queue` view. **Behaviour
+change to know about:** rejecting or requesting changes now *requires* a reason,
+and a report or harvest that has been Approved or Rejected can no longer be
+edited or flipped (the old rules allowed a reviewer to change their mind
+silently). History is recorded from now on; decisions made before 0024 have no
+history rows. Re-run `verify_schema.sql` afterwards.
 
 ### About migration 0023 (notification centre)
 

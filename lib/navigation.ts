@@ -33,7 +33,7 @@ export const NAV_GROUPS: NavGroup[] = [
   { title: "Overview", items: [
     L("Dashboard", "/dashboard", LayoutDashboard, undefined, "home overview"),
     L("Notifications", "/dashboard/notifications", Bell, undefined, "alerts inbox"),
-    P("Approvals", "/dashboard/approvals", CheckCheck, ["veterinary.review", "harvests.approve"], "review approve queue"),
+    L("Approvals", "/dashboard/approvals", CheckCheck, ["veterinary.review", "harvests.approve"], "review approve queue reject changes decisions"),
   ] },
   { title: "Farm Operations", items: [
     L("Livestock", "/dashboard/livestock", Beef, "livestock.view", "animals cattle goats sheep poultry herd"),
