@@ -39,7 +39,7 @@ In your Supabase project dashboard, go to **SQL Editor**. Open each file in
 time, in numeric order**. Later files depend on earlier ones. If one errors,
 stop and read the error; don't skip ahead.
 
-Run **every** file, `0001` through `0024` (see `BUILD_LOG.md` for what each
+Run **every** file, `0001` through `0025` (see `BUILD_LOG.md` for what each
 one does). `0007` is safe to run even if you've effectively got it already
 (it is idempotent).
 
@@ -70,6 +70,14 @@ notify pgrst, 'reload schema';
 
 Alternatively, with the Supabase CLI installed and the project linked
 (`npx supabase link`), `npx supabase db push` applies all migrations at once.
+
+### About migration 0025 (farm overview)
+
+Run `0025` after `0024` (it stops with "Run migration 0024 first" otherwise).
+It adds one read-only function, `get_farm_overview(farm)`, that the dashboard
+home calls. Nothing to configure. If it hasn't been run the home page says the
+figures couldn't be loaded and shows none (it never falls back to sample
+numbers). Re-run `verify_schema.sql` afterwards.
 
 ### About migration 0024 (approval centre)
 
