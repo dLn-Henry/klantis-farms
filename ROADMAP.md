@@ -24,7 +24,11 @@ and a live test against a real Postgres all exist (see BUILD_LOG.md).
             severity, read/unread, preferences, deep links, live unread count
             in the bell (0023). Brevo email is the next sub-step (`email`
             preference column is already reserved); push later.
-      - [ ] 1G Approval centre (one queue over vet + harvest approvals)
+      - [x] 1G Approval centre: one queue over vet reports + harvests,
+            approve / reject / request changes (reason required), no
+            self-approval, decided items final, resubmit loop, append-only
+            history (0024). Expenses, timesheets, leave and stock adjustments
+            join the same queue when those modules exist.
       - [ ] 1H Farm Command Centre dashboard (role-adaptive, real data only)
 - [ ] **Phase 2 - Real products linked to inventory.**
       `product_inventory_sources`; public shop/produce read from the DB;

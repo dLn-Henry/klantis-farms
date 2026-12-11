@@ -45,9 +45,9 @@ t("null body becomes empty text", m.body === "");
 for (const s of ["info", "success", "warning", "critical"] as const) t(`severity ${s} has label+dot`, !!n.SEVERITY_LABEL[s] && !!n.SEVERITY_DOT[s]);
 
 // ---- the SQL and the app agree ----
-const sql = fs.readFileSync(path.join(root, "supabase/migrations/0023_notifications.sql"), "utf8");
+const sql = ["0023_notifications.sql", "0024_approval_centre.sql"].map((f) => fs.readFileSync(path.join(root, "supabase/migrations", f), "utf8")).join("\n");
 const catalogue = new Set(Array.from(sql.matchAll(/^\s*\('([a-z_]+)',\s*'[^']+',\s*'(Tasks|Approvals|Health|Inventory)'/gm)).map((x) => x[1]));
-t("catalogue parsed (15 types)", catalogue.size === 15, String(catalogue.size));
+t("catalogue parsed (16 types)", catalogue.size === 16, String(catalogue.size));
 const used = new Set(Array.from(sql.matchAll(/(?:notify|notify_permission_holders)\([^;]*?'([a-z_]+)',\s*'(?:info|success|warning|critical)'/g)).map((x) => x[1]));
 const caseUsed = ["vet_report_reviewed"]; caseUsed.forEach((k) => used.add(k));
 const unknown = [...used].filter((k) => !catalogue.has(k));

@@ -7,6 +7,12 @@ import { StatusBadge } from "@/components/ui/StatusBadge";
 import { getHarvestById } from "@/lib/data/repositories/harvests";
 import { getCropCycleById } from "@/lib/data/repositories/crop-cycles";
 import { getAllInventoryItems } from "@/lib/data/repositories/inventory";
+import { DecisionControls } from "@/components/approvals/DecisionControls";
+import { ApprovalHistory } from "@/components/approvals/ApprovalHistory";
+import { HarvestResubmitForm } from "@/components/approvals/ResubmitForms";
+import { getHarvestReviewInfo, getHistoryFor } from "@/lib/data/repositories/approvals";
+import { getAccess, can } from "@/lib/auth/access";
+import { createClient } from "@/lib/supabase/server";
 
 type Props = { params: { id: string } };
 
@@ -22,6 +28,12 @@ export default async function HarvestDetailPage({ params }: Props) {
   const cycle = await getCropCycleById(harvest.cropCycleId);
   const items = await getAllInventoryItems();
   const linkedItem = items.find((i) => i.transactions.some((t) => t.reference === harvest.code));
+  const [info, history, access, { data: { user } }] = await Promise.all([
+    getHarvestReviewInfo(params.id), getHistoryFor("harvest", params.id), getAccess(), createClient().auth.getUser(),
+  ]);
+  const mine = !!info && info.recordedBy === user?.id;
+  const canDecide = !!info && info.status === "Recorded" && !mine && can(access, "harvests.approve");
+  const canFix = !!info && info.status === "Changes Requested" && (mine || can(access, "harvests.edit"));
 
   return (
     <>
@@ -52,6 +64,18 @@ export default async function HarvestDetailPage({ params }: Props) {
           ))}
         </div>
 
+        {info?.reviewNote && (info.status === "Changes Requested" || info.status === "Rejected") && (
+          <p className="text-sm mb-6 bg-[#FFF4E0] border border-[#F0D9A8] rounded-md px-4 py-3 whitespace-pre-wrap"><span className="font-bold">Reviewer&apos;s note: </span>{info.reviewNote}</p>
+        )}
+
+        {canDecide && <div className="mb-6"><DecisionControls entityType="harvest" entityId={params.id} /></div>}
+        {info?.status === "Recorded" && !canDecide && (
+          <p className="text-sm text-ink-soft mb-6">{mine ? "Waiting for someone else to approve this harvest." : "Waiting for someone with permission to approve this harvest."}</p>
+        )}
+        {canFix && info && (
+          <HarvestResubmitForm id={params.id} note={info.reviewNote} initial={{ harvestDate: info.harvestDate, quantity: info.quantity, unit: info.unit, qualityGrade: info.qualityGrade, destination: info.destination }} />
+        )}
+
         <div className="grid sm:grid-cols-1 gap-3 mb-6">
           {cycle && (
             <Link
@@ -79,6 +103,8 @@ export default async function HarvestDetailPage({ params }: Props) {
             </Link>
           )}
         </div>
+
+        <ApprovalHistory events={history} />
       </div>
     </>
   );

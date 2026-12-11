@@ -136,6 +136,7 @@ export type Database = {
           id: string; farm_id: string; crop_cycle_id: string | null; code: string; harvest_date: string;
           quantity: number; unit: string; quality_grade: string | null; destination: string | null;
           recorded_by: string | null; status: string; created_at: string;
+          review_note: string | null; reviewed_by: string | null; reviewed_at: string | null;
         };
         Insert: Partial<Database["public"]["Tables"]["harvests"]["Row"]>;
         Update: Partial<Database["public"]["Tables"]["harvests"]["Row"]>;
@@ -146,10 +147,19 @@ export type Database = {
           id: string; farm_id: string; animal_id: string; code: string; submitted_by: string | null;
           visit_date: string; reason: string | null; findings: string | null; diagnosis: string | null;
           treatment_plan: string | null; status: string; reviewed_by: string | null; reviewed_at: string | null;
-          created_at: string; updated_at: string;
+          created_at: string; updated_at: string; review_note: string | null;
         };
         Insert: Partial<Database["public"]["Tables"]["veterinary_reports"]["Row"]>;
         Update: Partial<Database["public"]["Tables"]["veterinary_reports"]["Row"]>;
+        Relationships: [];
+      };
+      approval_events: {
+        Row: {
+          id: string; farm_id: string; entity_type: string; entity_id: string; entity_code: string;
+          event: string; actor_id: string | null; note: string | null; created_at: string;
+        };
+        Insert: Partial<Database["public"]["Tables"]["approval_events"]["Row"]>;
+        Update: Partial<Database["public"]["Tables"]["approval_events"]["Row"]>;
         Relationships: [];
       };
       notification_preferences: {
@@ -430,7 +440,16 @@ export type Database = {
         Relationships: [];
       };
     };
-    Views: Record<string, never>;
+    Views: {
+      approval_queue: {
+        Row: {
+          entity_type: string; entity_id: string; farm_id: string; code: string; summary: string | null;
+          status: string; submitted_by: string | null; submitter_name: string | null; submitted_at: string;
+          review_note: string | null; link: string; can_decide: boolean;
+        };
+        Relationships: [];
+      };
+    };
     Functions: {
       next_farm_code: {
         Args: { p_farm_id: string; p_prefix: string };

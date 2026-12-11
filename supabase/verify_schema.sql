@@ -11,6 +11,7 @@
 -- ============================================================================
 with
 expected_tables(name) as (values
+    ('approval_events'),
     ('notification_preferences'),
     ('notification_types'),
     ('notifications'),
@@ -64,6 +65,8 @@ expected_tables(name) as (values
     ('veterinary_reports')
 ),
 expected_functions(sig) as (values
+    ('approval_events_immutable()'),
+    ('log_approval_event()'),
     ('guard_notification_preference()'),
     ('guard_notification_update()'),
     ('notify(p_farm uuid, p_recipient uuid, p_type text, p_severity text, p_title text, p_body text, p_entity_type text, p_entity_id uuid, p_link text, p_actor uuid, p_dedupe text, p_once boolean)'),
@@ -133,6 +136,9 @@ expected_functions(sig) as (values
     ('task_history_trigger()')
 ),
 expected_triggers(name) as (values
+    ('approval_events.approval_events_no_update'),
+    ('harvests.harvests_approval_log'),
+    ('veterinary_reports.veterinary_reports_approval_log'),
     ('harvests.harvests_notify'),
     ('inventory_items.inventory_items_notify'),
     ('notification_preferences.notification_preferences_guard'),
@@ -266,6 +272,14 @@ problems as (
     from pg_proc p join pg_namespace n on n.oid = p.pronamespace
     where n.nspname = 'public' and p.proname in ('notify', 'notify_permission_holders')
       and (has_function_privilege('anon', p.oid, 'execute') or has_function_privilege('authenticated', p.oid, 'execute'))
+  union all
+  -- Approval history (0024): append-only, and the queue must respect row-level security.
+  select 'APPROVAL HISTORY WRITABLE BY CLIENT', polname::text
+    from pg_policy where polrelid = 'public.approval_events'::regclass and polcmd in ('a', 'w', 'd', '*')
+  union all
+  select 'APPROVAL QUEUE NOT SECURITY INVOKER', 'approval_queue'
+    from pg_class c where c.relname = 'approval_queue' and c.relkind = 'v'
+      and not coalesce((select 'security_invoker=true' = any (c.reloptions)), false)
   union all
   -- SECURITY DEFINER functions callable by anonymous visitors. Only the
   -- membership/permission helpers are allowed to be (see BUILD_LOG.md).

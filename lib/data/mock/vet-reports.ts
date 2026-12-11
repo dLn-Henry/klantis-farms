@@ -15,6 +15,7 @@ export type VetReport = {
   status: VetReportStatus;
   reviewedBy?: string;
   reviewedAt?: string;
+  reviewNote?: string;
 };
 
 export const vetReports: VetReport[] = [
