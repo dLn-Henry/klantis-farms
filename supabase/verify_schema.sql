@@ -65,6 +65,7 @@ expected_tables(name) as (values
     ('veterinary_reports')
 ),
 expected_functions(sig) as (values
+    ('get_farm_overview(p_farm uuid)'),
     ('approval_events_immutable()'),
     ('log_approval_event()'),
     ('guard_notification_preference()'),

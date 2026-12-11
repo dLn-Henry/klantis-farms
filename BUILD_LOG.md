@@ -105,7 +105,7 @@ gated behind verification), and vets given farm-controlled, per-animal access.
   Farm staff reach `/account` too (they may also buy). Becoming a farmer will
   be an opt-in from this account (apply -> verification -> farm workspace).
 Tested: `supabase/tests/run.sh` -- 185 cases (98 for 0018 + 87 for 0019).
-Known follow-ups: dashboard home still shows sample figures for Owner/Manager
+Known follow-ups (the dashboard-home sample figures were removed in 0025/1H): dashboard home showed sample figures for Owner/Manager
 (replaced in 1H); gating of Edit/Delete buttons inside detail pages is partial
 (create buttons and review controls are gated; the database refuses the rest).
 
@@ -218,6 +218,40 @@ assigning, workflow, no self-verification, evidence, checklist, files, recurrenc
 idempotence/forgery, calendar, history); `tests/calendar.test.mts` (46);
 `tests/navigation.test.mts` (27). Known follow-ups: farm diary and
 attendance/timesheets (next in Workforce), task notifications (1F), reminders.
+
+### 0025 - Farm Command Centre (Phase 1H)
+
+- **Real numbers only.** The Owner / Manager / Auditor home no longer contains any
+  sample data (the hard-coded 1,248 animals, fake attention items, fake activity, the
+  "everything is live on mock data" banner and the "Good morning, Farm Manager"
+  greeting are gone). If the lookup fails the page says so and shows no figures.
+- **One definition of every number**, in SQL: `get_farm_overview(farm)` (migration
+  0025). It is **security invoker** (row-level security applies to the asker) and each
+  section appears only when the caller holds that module's view permission. An
+  absent section is absent, never a misleading zero (tested for inventory officer,
+  worker, vet, outsider, other farm, anon). Definitions: animals = not Sold/Deceased;
+  low stock = reorder level set and 0 < qty <= level; out = qty <= 0; overdue = open
+  and due before today; orders today exclude cancelled; finance = this calendar month
+  plus six months. Tested by changing data and watching the right number move,
+  including that other farms' and older months' records never leak in.
+- **Page**: greeting by the hour with the person's first name and the farm's name;
+  KPI cards (a real zero stays a zero, with a hint such as "Add your first animal");
+  "Needs your attention" ordered by urgency (out of stock, overdue, approvals to
+  decide, tasks to verify, low stock, unwell animals, orders to fulfil, equipment),
+  each with an icon and a word as well as a colour, linking to the place to act;
+  due-today / overdue tasks; recent activity (only for `audit.view`); quick actions
+  from the existing permission-filtered list; an income vs expenses chart that is only
+  drawn when at least two different months have data.
+- **Pure logic** in `lib/overview.ts` (`parseOverview` drops malformed or partial
+  sections rather than showing half a section), tested in `tests/overview.test.mts` (46),
+  which also fails if sample text ever returns to the page.
+- **Not done / be aware**: the Worker, Vet and other role homes were not changed (they
+  already use real data). Orders "to fulfil" and "today" assume the existing order
+  statuses. "Equipment needing attention" is status-based because maintenance
+  records have no next-service date yet. No vaccination-due card yet (there is no
+  vaccination due-date data in the schema). Figures are computed on each page load;
+  fine at farm scale, revisit with caching or a summary table if farms get very large.
+Tested: `supabase/tests/run.sh` 523 cases (+29 for 0025).
 
 ### 0024 - approval centre (Phase 1G)
 

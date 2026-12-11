@@ -482,6 +482,10 @@ export type Database = {
         Args: { p_farm_id: string; p_horizon_days?: number };
         Returns: number;
       };
+      get_farm_overview: {
+        Args: { p_farm: string };
+        Returns: unknown;
+      };
       my_access: {
         Args: { p_farm_id: string };
         Returns: { roles: string[]; permissions: string[] };

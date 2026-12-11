@@ -29,7 +29,11 @@ and a live test against a real Postgres all exist (see BUILD_LOG.md).
             self-approval, decided items final, resubmit loop, append-only
             history (0024). Expenses, timesheets, leave and stock adjustments
             join the same queue when those modules exist.
-      - [ ] 1H Farm Command Centre dashboard (role-adaptive, real data only)
+      - [x] 1H Farm Command Centre: owner / manager / auditor home built only
+            from real records (KPIs, needs-your-attention, due today and
+            overdue, recent activity, income vs expenses chart when reliable,
+            quick actions), every section gated by the person's permissions
+            (0025). Next: Workforce (farm diary, attendance, timesheets).
 - [ ] **Phase 2 - Real products linked to inventory.**
       `product_inventory_sources`; public shop/produce read from the DB;
       product images.
