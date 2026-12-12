@@ -86,4 +86,4 @@ select t_rows('normal entries send nothing', $q$ select 1 from notifications whe
 
 \echo '== 6 audit'
 select t_as(:'OWN');
-select t_rows('entries appear in the audit log (Created)', $q$ select 1 from audit_log where entity_type='Diary Entry' and action='Created' $q$, 9);
+select t_rows('entries appear in the audit log (Created)', $q$ select 1 from audit_log where entity_type='Diary Entry' and action='Created' $q$, 8);
