@@ -52,6 +52,10 @@ run_suite klantis_test21 tests/harness.sql tests/0021_preferences.test.sql | tee
 echo "### suite 0022"; build klantis_test22 0022
 psql -q -v ON_ERROR_STOP=1 -d klantis_test22 -f tests/0022_seed.sql
 run_suite klantis_test22 tests/harness.sql tests/0022_tasks.test.sql | tee /tmp/r22.txt
+echo "### suite 0026"; build klantis_test26 0026
+psql -q -v ON_ERROR_STOP=1 -d klantis_test26 -f tests/0022_seed.sql
+psql -q -v ON_ERROR_STOP=1 -d klantis_test26 -f tests/0023_seed.sql
+run_suite klantis_test26 tests/harness.sql tests/0026_diary.test.sql | tee /tmp/r26.txt
 echo "### suite 0025"; build klantis_test25 0025
 psql -q -v ON_ERROR_STOP=1 -d klantis_test25 -f tests/0022_seed.sql
 psql -q -v ON_ERROR_STOP=1 -d klantis_test25 -f tests/0023_seed.sql
@@ -64,5 +68,5 @@ echo "### suite 0023"; build klantis_test23 0023
 psql -q -v ON_ERROR_STOP=1 -d klantis_test23 -f tests/0022_seed.sql
 psql -q -v ON_ERROR_STOP=1 -d klantis_test23 -f tests/0023_seed.sql
 run_suite klantis_test23 tests/harness.sql tests/0023_notifications.test.sql | tee /tmp/r23.txt
-cat /tmp/r18.txt /tmp/r19.txt /tmp/r20.txt /tmp/r21.txt /tmp/r22.txt /tmp/r23.txt /tmp/r24.txt /tmp/r25.txt > /tmp/klantis_test_results.txt
+cat /tmp/r18.txt /tmp/r19.txt /tmp/r20.txt /tmp/r21.txt /tmp/r22.txt /tmp/r23.txt /tmp/r24.txt /tmp/r25.txt /tmp/r26.txt > /tmp/klantis_test_results.txt
 echo "TOTAL: PASS=$(grep -c '^PASS' /tmp/klantis_test_results.txt) FAIL=$(grep -c '^FAIL' /tmp/klantis_test_results.txt || true)"
