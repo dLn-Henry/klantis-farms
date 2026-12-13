@@ -11,6 +11,10 @@
 -- ============================================================================
 with
 expected_tables(name) as (values
+    ('attendance_adjustments'),
+    ('attendance_records'),
+    ('diary_entries'),
+    ('timesheets'),
     ('approval_events'),
     ('notification_preferences'),
     ('notification_types'),
@@ -65,6 +69,19 @@ expected_tables(name) as (values
     ('veterinary_reports')
 ),
 expected_functions(sig) as (values
+    ('add_manual_attendance(p_farm uuid, p_user uuid, p_in timestamp with time zone, p_out timestamp with time zone, p_reason text)'),
+    ('adjust_attendance(p_record uuid, p_in timestamp with time zone, p_out timestamp with time zone, p_reason text)'),
+    ('attendance_adjustments_immutable()'),
+    ('check_shift_times(p_farm uuid, p_user uuid, p_in timestamp with time zone, p_out timestamp with time zone, p_exclude uuid)'),
+    ('clock_in(p_farm uuid)'),
+    ('clock_out(p_farm uuid)'),
+    ('guard_diary_entry()'),
+    ('guard_timesheet()'),
+    ('notify_diary_incident()'),
+    ('notify_timesheet()'),
+    ('submit_timesheet(p_farm uuid, p_week date)'),
+    ('week_is_locked(p_farm uuid, p_user uuid, p_at timestamp with time zone)'),
+    ('week_start_of(d date)'),
     ('get_farm_overview(p_farm uuid)'),
     ('approval_events_immutable()'),
     ('log_approval_event()'),
@@ -137,6 +154,14 @@ expected_functions(sig) as (values
     ('task_history_trigger()')
 ),
 expected_triggers(name) as (values
+    ('attendance_adjustments.attendance_adjustments_no_change'),
+    ('diary_entries.audit_diary_entries'),
+    ('diary_entries.diary_entries_guard'),
+    ('diary_entries.diary_entries_notify'),
+    ('timesheets.audit_timesheets'),
+    ('timesheets.timesheets_approval_log'),
+    ('timesheets.timesheets_guard'),
+    ('timesheets.timesheets_notify'),
     ('approval_events.approval_events_no_update'),
     ('harvests.harvests_approval_log'),
     ('veterinary_reports.veterinary_reports_approval_log'),
@@ -273,6 +298,28 @@ problems as (
     from pg_proc p join pg_namespace n on n.oid = p.pronamespace
     where n.nspname = 'public' and p.proname in ('notify', 'notify_permission_holders')
       and (has_function_privilege('anon', p.oid, 'execute') or has_function_privilege('authenticated', p.oid, 'execute'))
+  union all
+  -- Workforce (0026/0027): hours can only be written through the functions, and the
+  -- diary is a record that can't be deleted.
+  select 'ATTENDANCE WRITABLE BY CLIENT', polname::text
+    from pg_policy where polrelid in ('public.attendance_records'::regclass, 'public.attendance_adjustments'::regclass)
+      and polcmd in ('a', 'w', 'd', '*')
+  union all
+  select 'TIMESHEET INSERTABLE/DELETABLE BY CLIENT', polname::text
+    from pg_policy where polrelid = 'public.timesheets'::regclass and polcmd in ('a', 'd', '*')
+  union all
+  select 'DIARY DELETABLE BY CLIENT', polname::text
+    from pg_policy where polrelid = 'public.diary_entries'::regclass and polcmd in ('d', '*')
+  union all
+  select 'INTERNAL WORKFORCE FUNCTION CALLABLE BY CLIENT', p.proname
+    from pg_proc p join pg_namespace n on n.oid = p.pronamespace
+    where n.nspname = 'public' and p.proname in ('week_is_locked', 'check_shift_times')
+      and (has_function_privilege('anon', p.oid, 'execute') or has_function_privilege('authenticated', p.oid, 'execute'))
+  union all
+  select 'CLOCK FUNCTION CALLABLE BY ANON', p.proname
+    from pg_proc p join pg_namespace n on n.oid = p.pronamespace
+    where n.nspname = 'public' and p.proname in ('clock_in', 'clock_out', 'submit_timesheet', 'add_manual_attendance', 'adjust_attendance')
+      and has_function_privilege('anon', p.oid, 'execute')
   union all
   -- Approval history (0024): append-only, and the queue must respect row-level security.
   select 'APPROVAL HISTORY WRITABLE BY CLIENT', polname::text

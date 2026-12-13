@@ -39,7 +39,7 @@ on conflict (key) do nothing;
 
 insert into role_permissions (role_id, permission_key)
 select r.id, g.key from (values
-  ('Farm Manager','attendance.clock'),('Farm Worker','attendance.clock'),('Inventory Officer','attendance.clock'),
+  ('Farm Owner','attendance.clock'),('Farm Manager','attendance.clock'),('Farm Worker','attendance.clock'),('Inventory Officer','attendance.clock'),
   ('Sales Manager','attendance.clock'),('Accountant','attendance.clock'),('Equipment Officer','attendance.clock'),
   ('Procurement Officer','attendance.clock'),('Agronomist','attendance.clock'),
   ('Farm Owner','attendance.view_all'),('Farm Manager','attendance.view_all'),('Auditor','attendance.view_all'),

@@ -24,6 +24,8 @@ const row = (o: Partial<import("../lib/approvals").QueueRow>) => ({
 });
 const item = (o = {}) => a.toQueueItem(row(o));
 t("harvest type mapped", item().entityType === "harvest");
+t("timesheet type mapped", item({ entity_type: "timesheet" }).entityType === "timesheet");
+t("timesheet path", a.entityPath("timesheet", "x") === "/dashboard/attendance/timesheets/x" && a.ENTITY_LABEL.timesheet === "Timesheet");
 t("unknown type falls back to vet_report", item({ entity_type: "zzz" }).entityType === "vet_report");
 t("null name becomes Unknown", item({ submitter_name: null }).submitterName === "Unknown");
 t("null note becomes empty", item().reviewNote === "");
@@ -46,6 +48,9 @@ t("signed-out user has no personal lists", (() => { const r = a.splitQueue(items
 
 // every history event the database can write has a visible label and tone
 const sql = fs.readFileSync(path.join(root, "supabase/migrations/0024_approval_centre.sql"), "utf8");
+const sql27 = fs.readFileSync(path.join(root, "supabase/migrations/0027_attendance_timesheets.sql"), "utf8");
+t("approval history accepts timesheets", sql27.includes("'vet_report', 'harvest', 'timesheet'"));
+t("approval queue includes timesheets", /select 'timesheet'::text/.test(sql27));
 const m = sql.match(/event text not null check \(event in \(([^)]*)\)\)/);
 const events = m ? Array.from(m[1].matchAll(/'([^']+)'/g)).map((x) => x[1]) : [];
 t("history events parsed from the SQL", events.length === 6, events.join(","));
