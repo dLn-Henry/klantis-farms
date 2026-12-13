@@ -12,6 +12,7 @@ export type Overview = {
   equipment?: { attention: number };
   finance?: { income_month: number; expense_month: number; months: Months };
   approvals?: { to_decide: number };
+  workforce?: { clocked_in: number };
 };
 
 /** Defensive: anything missing or malformed is dropped, so the page shows nothing rather than a wrong number. */
@@ -33,6 +34,7 @@ export function parseOverview(raw: unknown): Overview {
   const orders = pick(o.orders, ["today", "to_fulfil"] as const); if (orders) out.orders = orders;
   const equipment = pick(o.equipment, ["attention"] as const); if (equipment) out.equipment = equipment;
   const approvals = pick(o.approvals, ["to_decide"] as const); if (approvals) out.approvals = approvals;
+  const workforce = pick(o.workforce, ["clocked_in"] as const); if (workforce) out.workforce = workforce;
   const f = pick(o.finance, ["income_month", "expense_month"] as const);
   if (f) {
     const months = Array.isArray(o.finance?.months) ? (o.finance!.months as Record<string, unknown>[]) : [];
@@ -84,6 +86,7 @@ export function buildKpis(o: Overview): Kpi[] {
   if (o.inventory) k.push({ key: "inventory", label: "Inventory items", value: fmt(o.inventory.items), href: "/dashboard/inventory", hint: o.inventory.items === 0 ? "Add your first item" : o.inventory.low + o.inventory.out > 0 ? `${o.inventory.low + o.inventory.out} need restocking` : undefined, tone: o.inventory.out > 0 ? "bad" : "normal" });
   if (o.tasks) k.push({ key: "tasks", label: "Open tasks", value: fmt(o.tasks.open), href: "/dashboard/tasks", hint: o.tasks.overdue > 0 ? `${o.tasks.overdue} overdue` : o.tasks.due_today > 0 ? `${o.tasks.due_today} due today` : undefined, tone: o.tasks.overdue > 0 ? "bad" : "normal" });
   if (o.orders) k.push({ key: "orders", label: "Orders today", value: fmt(o.orders.today), href: "/dashboard/orders", hint: o.orders.to_fulfil > 0 ? `${o.orders.to_fulfil} to fulfil` : undefined });
+  if (o.workforce) k.push({ key: "workforce", label: "On the clock now", value: fmt(o.workforce.clocked_in), href: "/dashboard/attendance", hint: o.workforce.clocked_in === 0 ? "Nobody is clocked in" : undefined });
   if (o.finance) {
     const net = o.finance.income_month - o.finance.expense_month;
     const none = o.finance.income_month === 0 && o.finance.expense_month === 0;

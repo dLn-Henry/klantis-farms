@@ -2,7 +2,7 @@
 // (No database access here, so it can be unit-tested.)
 
 export type Severity = "info" | "success" | "warning" | "critical";
-export const CATEGORIES = ["Tasks", "Approvals", "Health", "Inventory"] as const;
+export const CATEGORIES = ["Tasks", "Approvals", "Health", "Inventory", "Workforce"] as const;
 export type Category = (typeof CATEGORIES)[number];
 
 export type AppNotification = {

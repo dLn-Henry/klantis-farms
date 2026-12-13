@@ -9,8 +9,9 @@
 --  * An entry can be dated today or up to 7 days back (so yesterday's notes can
 --    be written up), never in the future. The date is fixed once written.
 --  * Least privilege: Owner / Manager / Auditor read everything; every other
---    role that keeps a diary (worker, vet, agronomist, equipment officer) writes
---    entries and reads ONLY their own.
+--    role that keeps a diary (worker, agronomist, equipment officer) writes
+--    entries and reads ONLY their own. Veterinarians are outside professionals who
+--    report through vet reports, so they have no diary access.
 --  * An "Incident" entry notifies the people who can read the whole diary.
 -- Run after 0025.
 -- ============================================================================
@@ -35,7 +36,6 @@ select r.id, g.key from (values
   ('Farm Manager','diary.view'),('Farm Manager','diary.create'),
   ('Auditor','diary.view'),
   ('Farm Worker','diary.create'),('Farm Worker','diary.view_own'),
-  ('Veterinarian','diary.create'),('Veterinarian','diary.view_own'),
   ('Agronomist','diary.create'),('Agronomist','diary.view_own'),
   ('Equipment Officer','diary.create'),('Equipment Officer','diary.view_own')
 ) as g(role_name, key)

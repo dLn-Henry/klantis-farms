@@ -7,7 +7,7 @@ let fails = 0;
 const t = (n: string, ok: boolean, extra = "") => { console.log(ok ? "PASS" : "FAIL", n, ok ? "" : extra); if (!ok) fails++; };
 
 // ---- permission keys that exist in the database catalogue (migrations) ----
-const sql = ["0018_roles_permissions.sql", "0019_strict_role_boundaries.sql", "0022_tasks_and_calendar.sql"]
+const sql = ["0018_roles_permissions.sql", "0019_strict_role_boundaries.sql", "0022_tasks_and_calendar.sql", "0026_farm_diary.sql", "0027_attendance_timesheets.sql"]
   .map((f) => fs.readFileSync(path.join(root, "supabase/migrations", f), "utf8")).join("\n");
 const catalogue = new Set(Array.from(sql.matchAll(/\('([a-z_]+\.[a-z_]+)',\s*'[a-z_]+',\s*'[a-z_]+',/g)).map((m) => m[1]));
 t("catalogue parsed", catalogue.size > 70, String(catalogue.size));
@@ -36,7 +36,7 @@ t("group titles satisfy the database's name rule", nav.GROUP_TITLES.every((g) =>
 t("every href satisfies the database's favourite rule", nav.ALL_ITEMS.every((i) => /^\/dashboard(\/[a-z0-9-]+){0,3}$/.test(i.href)));
 
 // ---- role-aware visibility, using the real role matrix from migration 0019 ----
-const m19 = ["0019_strict_role_boundaries.sql", "0022_tasks_and_calendar.sql"].map((f) => fs.readFileSync(path.join(root, "supabase/migrations", f), "utf8")).join("\n");
+const m19 = ["0019_strict_role_boundaries.sql", "0022_tasks_and_calendar.sql", "0026_farm_diary.sql", "0027_attendance_timesheets.sql"].map((f) => fs.readFileSync(path.join(root, "supabase/migrations", f), "utf8")).join("\n");
 const grants = new Map<string, Set<string>>();
 for (const m of m19.matchAll(/\('([A-Za-z ]+)',\s*'([a-z_]+\.[a-z_]+)'\)/g)) {
   if (!grants.has(m[1])) grants.set(m[1], new Set());

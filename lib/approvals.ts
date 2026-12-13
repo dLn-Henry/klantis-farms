@@ -1,9 +1,9 @@
 // Pure helpers for the approval centre (no database access, so unit-testable).
 
-export type EntityType = "vet_report" | "harvest";
+export type EntityType = "vet_report" | "harvest" | "timesheet";
 export type Decision = "Approved" | "Rejected" | "Changes Requested";
 
-export const ENTITY_LABEL: Record<EntityType, string> = { vet_report: "Veterinary report", harvest: "Harvest" };
+export const ENTITY_LABEL: Record<EntityType, string> = { vet_report: "Veterinary report", harvest: "Harvest", timesheet: "Timesheet" };
 export const MIN_REASON = 3;
 export const MAX_NOTE = 500;
 
@@ -41,7 +41,7 @@ export type QueueRow = {
 
 export function toQueueItem(r: QueueRow): QueueItem {
   return {
-    entityType: r.entity_type === "harvest" ? "harvest" : "vet_report",
+    entityType: r.entity_type === "harvest" ? "harvest" : r.entity_type === "timesheet" ? "timesheet" : "vet_report",
     entityId: r.entity_id, code: r.code, summary: r.summary ?? "", status: r.status,
     submittedBy: r.submitted_by, submitterName: r.submitter_name ?? "Unknown",
     submittedAt: r.submitted_at, reviewNote: r.review_note ?? "", link: r.link, canDecide: r.can_decide,
@@ -74,5 +74,6 @@ export const EVENT_TONE: Record<string, string> = {
 };
 
 export function entityPath(type: EntityType, id: string): string {
+  if (type === "timesheet") return `/dashboard/attendance/timesheets/${id}`;
   return type === "harvest" ? `/dashboard/harvests/${id}` : `/dashboard/veterinary/${id}`;
 }

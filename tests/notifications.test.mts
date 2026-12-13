@@ -45,14 +45,14 @@ t("null body becomes empty text", m.body === "");
 for (const s of ["info", "success", "warning", "critical"] as const) t(`severity ${s} has label+dot`, !!n.SEVERITY_LABEL[s] && !!n.SEVERITY_DOT[s]);
 
 // ---- the SQL and the app agree ----
-const sql = ["0023_notifications.sql", "0024_approval_centre.sql"].map((f) => fs.readFileSync(path.join(root, "supabase/migrations", f), "utf8")).join("\n");
-const catalogue = new Set(Array.from(sql.matchAll(/^\s*\('([a-z_]+)',\s*'[^']+',\s*'(Tasks|Approvals|Health|Inventory)'/gm)).map((x) => x[1]));
-t("catalogue parsed (16 types)", catalogue.size === 16, String(catalogue.size));
+const sql = ["0023_notifications.sql", "0024_approval_centre.sql", "0026_farm_diary.sql", "0027_attendance_timesheets.sql"].map((f) => fs.readFileSync(path.join(root, "supabase/migrations", f), "utf8")).join("\n");
+const catalogue = new Set(Array.from(sql.matchAll(/^\s*\('([a-z_]+)',\s*'[^']+',\s*'(Tasks|Approvals|Health|Inventory|Workforce)'/gm)).map((x) => x[1]));
+t("catalogue parsed (20 types)", catalogue.size === 20, String(catalogue.size));
 const used = new Set(Array.from(sql.matchAll(/(?:notify|notify_permission_holders)\([^;]*?'([a-z_]+)',\s*'(?:info|success|warning|critical)'/g)).map((x) => x[1]));
 const caseUsed = ["vet_report_reviewed"]; caseUsed.forEach((k) => used.add(k));
 const unknown = [...used].filter((k) => !catalogue.has(k));
 t("every type the triggers send exists in the catalogue", unknown.length === 0, unknown.join(", "));
-const cats = new Set(Array.from(sql.matchAll(/'(Tasks|Approvals|Health|Inventory)'\s*\)?,\s*'[A-Z]/g)).map((x) => x[1]));
+const cats = new Set(Array.from(sql.matchAll(/'(Tasks|Approvals|Health|Inventory|Workforce)'\s*\)?,\s*'[A-Z]/g)).map((x) => x[1]));
 t("categories in SQL match the app's list", [...cats].every((c) => (n.CATEGORIES as readonly string[]).includes(c)));
 t("no client insert policy in the migration", !/create policy[^;]*on notifications for insert/i.test(sql));
 
