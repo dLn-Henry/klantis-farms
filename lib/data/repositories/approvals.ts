@@ -16,7 +16,7 @@ async function withActorNames(rows: { id: string; entity_type: string; entity_id
     (data ?? []).forEach((p) => names.set(p.id, p.display_name ?? "Unknown"));
   }
   return rows.map((r) => ({
-    id: r.id, entityType: r.entity_type === "harvest" ? "harvest" : "vet_report", entityId: r.entity_id, code: r.entity_code,
+    id: r.id, entityType: r.entity_type === "harvest" ? "harvest" : r.entity_type === "timesheet" ? "timesheet" : "vet_report", entityId: r.entity_id, code: r.entity_code,
     event: r.event, actorName: r.actor_id ? names.get(r.actor_id) ?? "Unknown" : "System", note: r.note ?? "", createdAt: r.created_at,
   }));
 }

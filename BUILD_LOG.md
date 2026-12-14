@@ -219,6 +219,55 @@ idempotence/forgery, calendar, history); `tests/calendar.test.mts` (46);
 `tests/navigation.test.mts` (27). Known follow-ups: farm diary and
 attendance/timesheets (next in Workforce), task notifications (1F), reminders.
 
+### 0026 and 0027 - Workforce (Phase 1I)
+
+**Farm diary (0026)**
+- A dated journal. Entries are **never deleted**; only the author can fix one, for
+  **24 hours**; after that it is locked (add a new entry instead). The author is always
+  the signed-in person (a forged `author_id` is overwritten). Dates: today or up to
+  7 days back, never future; the date and link can't be changed later. Optional link to
+  an animal / field / crop cycle / equipment (checked to belong to the same farm; the
+  label is looked up as the reader, so it can't reveal anything they can't open).
+- **Least privilege**: Owner / Manager / Auditor read everything; Worker, Agronomist,
+  Equipment Officer write and read **only their own**; **Veterinarians have no diary**
+  (the navigation test caught a first draft that gave them one). An **Incident** entry
+  notifies the people who can read the whole diary. Creation is audited.
+
+**Attendance and timesheets (0027)**
+- **No client writes to hours at all**: `attendance_records` has no insert/update/delete
+  policy. `clock_in()` / `clock_out()` use the **database clock** and only ever act for
+  the caller, so a time can't be faked or back-dated. One open shift per person (unique
+  index), no overlaps, max 16 hours, nothing older than 90 days.
+- **Manager corrections** (`add_manual_attendance`, `adjust_attendance`): need
+  `attendance.adjust`, a written reason, never for yourself (a manager's hours need
+  another manager), and every change is kept with old and new values in the append-only
+  `attendance_adjustments`.
+- **Weekly timesheets** (`submit_timesheet`): a week is submitted as a snapshot (total
+  computed in SQL). **Submitted / Approved / Rejected weeks are locked** (no clocking,
+  adding or correcting). "Changes requested" unlocks it so a manager can fix the records,
+  then the person resubmits. A shift belongs to the week it **started** in.
+- **Approval centre**: timesheets join `approval_queue` and the append-only history
+  (same rules as 1G: reason required, nobody decides their own, decided = final,
+  reviewer stamped by the database). Notifications: submitted / resubmitted (reviewers),
+  reviewed (the person, with the reason, cannot be muted), and a once-only "you are still
+  clocked in" reminder after 12 hours. The overview gains an "On the clock now" card and
+  counts timesheets in "waiting for your decision".
+- **Privacy**: you see your own hours; Owner / Manager / Auditor see everyone's. **No GPS
+  or location is recorded.**
+- **App**: `/dashboard/diary` (+ new, detail/edit), `/dashboard/attendance` (clock card
+  with live timer, my last four weeks, submit/resubmit, who is on the clock, team
+  timesheets, add a missed shift), `/dashboard/attendance/timesheets/[id]` (shifts with
+  their correction history, decision controls, fix-the-hours forms, history).
+- **Be aware**: times are UTC (= Ghana); the correction forms take UTC. A week can be
+  submitted before it ends (it then locks, so submit at the end of the week). A farm with
+  only one Owner can't have that Owner's own timesheet approved; managers can. No leave,
+  payroll, overtime rules, shift scheduling or photo evidence for diary entries yet. Diary
+  entries aren't in the Ctrl+K search yet.
+Tested: `supabase/tests/run.sh` 675 cases (+37 diary, +108 attendance/timesheets);
+`tests/diary.test.mts` (48), `tests/attendance.test.mts` (56, includes week boundaries and
+that the clock functions are the only write path); approvals/overview/notifications/navigation
+tests extended.
+
 ### 0025 - Farm Command Centre (Phase 1H)
 
 - **Real numbers only.** The Owner / Manager / Auditor home no longer contains any

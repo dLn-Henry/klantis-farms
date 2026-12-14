@@ -33,7 +33,10 @@ and a live test against a real Postgres all exist (see BUILD_LOG.md).
             from real records (KPIs, needs-your-attention, due today and
             overdue, recent activity, income vs expenses chart when reliable,
             quick actions), every section gated by the person's permissions
-            (0025). Next: Workforce (farm diary, attendance, timesheets).
+            (0025).
+      - [x] 1I Workforce: farm diary (0026) and attendance + weekly timesheets
+            decided in the Approval centre (0027). Leave requests, payroll and
+            scheduled shifts are NOT included; they come later if wanted.
 - [ ] **Phase 2 - Real products linked to inventory.**
       `product_inventory_sources`; public shop/produce read from the DB;
       product images.

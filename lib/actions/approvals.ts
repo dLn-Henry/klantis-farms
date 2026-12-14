@@ -8,10 +8,10 @@ import { validateDecision, type Decision, type EntityType } from "@/lib/approval
 type Result = { success: true } | { success: false; error: string };
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const fail = (error: string): Result => ({ success: false, error });
-const TABLE: Record<EntityType, "veterinary_reports" | "harvests"> = { vet_report: "veterinary_reports", harvest: "harvests" };
+const TABLE: Record<EntityType, "veterinary_reports" | "harvests" | "timesheets"> = { vet_report: "veterinary_reports", harvest: "harvests", timesheet: "timesheets" };
 
 function refresh() {
-  ["/dashboard/approvals", "/dashboard/veterinary", "/dashboard/harvests", "/dashboard/notifications"].forEach((p) => revalidatePath(p));
+  ["/dashboard/approvals", "/dashboard/veterinary", "/dashboard/harvests", "/dashboard/attendance", "/dashboard/notifications"].forEach((p) => revalidatePath(p));
 }
 
 // Deliberately thin. The database decides who may decide what: no self-approval,

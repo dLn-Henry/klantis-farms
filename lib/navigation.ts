@@ -33,7 +33,7 @@ export const NAV_GROUPS: NavGroup[] = [
   { title: "Overview", items: [
     L("Dashboard", "/dashboard", LayoutDashboard, undefined, "home overview"),
     L("Notifications", "/dashboard/notifications", Bell, undefined, "alerts inbox"),
-    L("Approvals", "/dashboard/approvals", CheckCheck, ["veterinary.review", "harvests.approve"], "review approve queue reject changes decisions"),
+    L("Approvals", "/dashboard/approvals", CheckCheck, ["veterinary.review", "harvests.approve", "timesheets.approve"], "review approve queue reject changes decisions"),
   ] },
   { title: "Farm Operations", items: [
     L("Livestock", "/dashboard/livestock", Beef, "livestock.view", "animals cattle goats sheep poultry herd"),
@@ -52,8 +52,8 @@ export const NAV_GROUPS: NavGroup[] = [
   { title: "Workforce & Planning", items: [
     L("Tasks", "/dashboard/tasks", ListChecks, ["tasks.view", "tasks.view_own"], "todo assignments jobs"),
     L("Calendar", "/dashboard/calendar", Calendar, "calendar.view", "schedule events appointments deadlines"),
-    P("Farm Diary", "/dashboard/diary", BookOpen, ["tasks.view", "livestock.view", "crops.view"], "log journal observations"),
-    P("Attendance & Timesheets", "/dashboard/attendance", Clock, ["team.view"], "clock in workforce hours leave"),
+    L("Farm Diary", "/dashboard/diary", BookOpen, ["diary.view", "diary.view_own"], "log journal observations incident notes"),
+    L("Attendance & Timesheets", "/dashboard/attendance", Clock, ["attendance.clock", "attendance.view_all"], "clock in out shift workforce hours timesheet"),
     P("Planning & Forecasting", "/dashboard/planning", TrendingUp, ["dashboard.overview"], "forecast budget season"),
   ] },
   { title: "Sales & Commerce", items: [
@@ -111,6 +111,7 @@ export const QUICK_ACTIONS: QuickAction[] = [
   { label: "Record harvest", href: "/dashboard/harvests/new", icon: Wheat, perm: "harvests.create" },
   { label: "Add crop cycle", href: "/dashboard/crops/new", icon: Sprout, perm: "crops.create" },
   { label: "Add task", href: "/dashboard/tasks/new", icon: ListChecks, perm: "tasks.create" },
+  { label: "Write diary entry", href: "/dashboard/diary/new", icon: BookOpen, perm: "diary.create" },
   { label: "Submit vet report", href: "/dashboard/veterinary/new", icon: Stethoscope, perm: "veterinary.create" },
   { label: "Add supplier", href: "/dashboard/suppliers/new", icon: Truck, perm: "suppliers.create" },
   { label: "Add equipment", href: "/dashboard/equipment/new", icon: Wrench, perm: "equipment.create" },

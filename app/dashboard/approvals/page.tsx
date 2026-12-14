@@ -18,7 +18,7 @@ export default async function ApprovalsPage({ searchParams }: { searchParams: { 
   const { data: { user } } = await createClient().auth.getUser();
   // Reviewers only (the menu item is hidden from everyone else too). People who
   // submit things follow them on their own pages and through notifications.
-  const reviewer = canAny(access, ["veterinary.review", "harvests.approve"]);
+  const reviewer = canAny(access, ["veterinary.review", "harvests.approve", "timesheets.approve"]);
   if (!reviewer) redirect("/dashboard");
   const [items, decisions] = await Promise.all([getApprovalQueue(), getRecentDecisions(40)]);
 

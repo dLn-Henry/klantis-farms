@@ -39,7 +39,7 @@ In your Supabase project dashboard, go to **SQL Editor**. Open each file in
 time, in numeric order**. Later files depend on earlier ones. If one errors,
 stop and read the error; don't skip ahead.
 
-Run **every** file, `0001` through `0025` (see `BUILD_LOG.md` for what each
+Run **every** file, `0001` through `0027` (see `BUILD_LOG.md` for what each
 one does). `0007` is safe to run even if you've effectively got it already
 (it is idempotent).
 
@@ -70,6 +70,20 @@ notify pgrst, 'reload schema';
 
 Alternatively, with the Supabase CLI installed and the project linked
 (`npx supabase link`), `npx supabase db push` applies all migrations at once.
+
+### About migrations 0026 and 0027 (farm diary, attendance and timesheets)
+
+Run `0026` then `0027` after `0025`; each stops with a "run migration ... first"
+message if its predecessor is missing. Nothing to configure. They add the
+`diary.*`, `attendance.*` and `timesheets.approve` permissions and give them to
+roles: **Owner and Manager** read the whole diary, see everyone's hours and can
+correct them (never their own); **Workers, Agronomists, Equipment Officers** write
+diary entries and read only their own; **Vets get no diary and no clock** (they are
+outside professionals). People with the `attendance.clock` permission (Owner,
+Manager, Worker, Inventory, Sales, Accountant, Equipment, Procurement, Agronomist)
+clock in and out. Timesheets appear in Approvals for Owner and Manager. If you
+assign a role to someone later they get exactly what that role includes. Re-run
+`verify_schema.sql` afterwards.
 
 ### About migration 0025 (farm overview)
 

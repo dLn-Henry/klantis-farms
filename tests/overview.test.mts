@@ -49,6 +49,10 @@ t("no records says so instead of implying zero profit", /No income or expenses/.
 t("overdue tasks are flagged bad", o.buildKpis(p).find((x) => x.key === "tasks")?.tone === "bad");
 t("large numbers are grouped", o.buildKpis({ animals: { total: 1248, unwell: 0 } })[0].value === "1,248");
 
+t("on-the-clock card appears only when the section does", o.buildKpis({ workforce: { clocked_in: 3 } })[0].value === "3" && o.buildKpis(p).every((x) => x.key !== "workforce"));
+t("workforce section parsed", o.parseOverview({ workforce: { clocked_in: 2 } }).workforce?.clocked_in === 2 && o.parseOverview({ workforce: {} }).workforce === undefined);
+t("nobody clocked in is a real zero with a hint", o.buildKpis({ workforce: { clocked_in: 0 } })[0].hint === "Nobody is clocked in");
+
 // chart reliability
 t("no chart without data", !o.chartIsReliable(undefined) && !o.chartIsReliable([]));
 t("no chart from a single month", !o.chartIsReliable([{ month: "2026-08", income: 5, expenses: 1 }]));
@@ -69,7 +73,11 @@ t("activity line", o.activityLine({ entityType: "Task", entityLabel: "Irrigate",
 const page = fs.readFileSync(path.join(root, "app/dashboard/page.tsx"), "utf8");
 for (const fake of ["1,248", "Poultry house 2 inspected", "150 trays", "Good morning, Farm Manager", "mock"]) t(`page has no leftover sample text: ${fake}`, !page.includes(fake));
 t("page reads the real overview", page.includes("getFarmOverview"));
-const sql = fs.readFileSync(path.join(root, "supabase/migrations/0025_farm_overview.sql"), "utf8");
-t("the SQL function is security invoker", /security invoker/i.test(sql) && !/security definer/i.test(sql));
-t("every section in the SQL is one the app understands", ["animals", "crops", "inventory", "tasks", "orders", "equipment", "finance", "approvals"].every((s) => sql.includes(`'${s}'`)));
+const sql = fs.readFileSync(path.join(root, "supabase/migrations/0027_attendance_timesheets.sql"), "utf8");
+const fnText = (src: string) => src.slice(src.indexOf("create or replace function get_farm_overview"), src.indexOf("revoke execute on function get_farm_overview"));
+for (const f of ["0025_farm_overview.sql", "0027_attendance_timesheets.sql"]) {
+  const body = fnText(f === "0027_attendance_timesheets.sql" ? sql : fs.readFileSync(path.join(root, "supabase/migrations", f), "utf8"));
+  t(`get_farm_overview in ${f} is security invoker`, /security invoker/i.test(body) && !/security definer/i.test(body));
+}
+t("every section in the SQL is one the app understands", ["animals", "crops", "inventory", "tasks", "orders", "equipment", "finance", "approvals", "workforce"].every((s) => sql.includes(`'${s}'`)));
 process.exit(fails ? 1 : 0);

@@ -153,6 +153,39 @@ export type Database = {
         Update: Partial<Database["public"]["Tables"]["veterinary_reports"]["Row"]>;
         Relationships: [];
       };
+      diary_entries: {
+        Row: {
+          id: string; farm_id: string; author_id: string; entry_date: string; category: string; title: string; body: string;
+          related_type: string | null; related_id: string | null; edited_at: string | null; created_at: string;
+        };
+        Insert: Partial<Database["public"]["Tables"]["diary_entries"]["Row"]>;
+        Update: Partial<Database["public"]["Tables"]["diary_entries"]["Row"]>;
+        Relationships: [];
+      };
+      attendance_records: {
+        Row: { id: string; farm_id: string; user_id: string; clock_in: string; clock_out: string | null; source: string; created_by: string | null; created_at: string };
+        Insert: Partial<Database["public"]["Tables"]["attendance_records"]["Row"]>;
+        Update: Partial<Database["public"]["Tables"]["attendance_records"]["Row"]>;
+        Relationships: [];
+      };
+      attendance_adjustments: {
+        Row: {
+          id: string; farm_id: string; record_id: string; actor_id: string | null; kind: string;
+          old_clock_in: string | null; old_clock_out: string | null; new_clock_in: string; new_clock_out: string; reason: string; created_at: string;
+        };
+        Insert: Partial<Database["public"]["Tables"]["attendance_adjustments"]["Row"]>;
+        Update: Partial<Database["public"]["Tables"]["attendance_adjustments"]["Row"]>;
+        Relationships: [];
+      };
+      timesheets: {
+        Row: {
+          id: string; farm_id: string; user_id: string; week_start: string; code: string; status: string; total_minutes: number;
+          submitted_at: string; review_note: string | null; reviewed_by: string | null; reviewed_at: string | null; created_at: string;
+        };
+        Insert: Partial<Database["public"]["Tables"]["timesheets"]["Row"]>;
+        Update: Partial<Database["public"]["Tables"]["timesheets"]["Row"]>;
+        Relationships: [];
+      };
       approval_events: {
         Row: {
           id: string; farm_id: string; entity_type: string; entity_id: string; entity_code: string;
@@ -482,6 +515,11 @@ export type Database = {
         Args: { p_farm_id: string; p_horizon_days?: number };
         Returns: number;
       };
+      clock_in: { Args: { p_farm: string }; Returns: string };
+      clock_out: { Args: { p_farm: string }; Returns: string };
+      submit_timesheet: { Args: { p_farm: string; p_week: string }; Returns: string };
+      add_manual_attendance: { Args: { p_farm: string; p_user: string; p_in: string; p_out: string; p_reason: string }; Returns: string };
+      adjust_attendance: { Args: { p_record: string; p_in: string; p_out: string; p_reason: string }; Returns: undefined };
       get_farm_overview: {
         Args: { p_farm: string };
         Returns: unknown;
