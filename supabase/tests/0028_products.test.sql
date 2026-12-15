@@ -15,7 +15,7 @@
 
 -- harness grants EXECUTE on everything; restore the real privileges
 revoke execute on function add_product_image(uuid,text,text,text), remove_product_image(uuid), set_primary_product_image(uuid),
-  get_product_stock(uuid), list_linkable_inventory(uuid) from public, anon;
+  get_product_stock(uuid), get_products_availability(uuid), list_linkable_inventory(uuid) from public, anon;
 select set_config('request.jwt.claim.sub','',false);
 
 \echo '== 1 who may manage products'
@@ -123,6 +123,15 @@ select t_as(:'WRK');
 select t_rows('a worker gets no stock detail', format($q$ select 1 where get_product_stock(%L) is not null $q$, :'p1'), 0);
 select t_as(:'OUT');
 select t_rows('nor does an outsider', format($q$ select 1 where get_product_stock(%L) is not null $q$, :'p1'), 0);
+
+select t_as(:'SALES');
+select t_rows('the product list gets availability in one call', format($q$ select 1 from get_products_availability(%L) where product_id=%L and available=20 $q$, :'FA', :'p1'), 1);
+select t_as(:'WRK');
+select t_rows('a worker gets nothing from it', format($q$ select 1 from get_products_availability(%L) $q$, :'FA'), 0);
+select t_as(:'OWN2');
+select t_rows('another farm''s owner gets nothing', format($q$ select 1 from get_products_availability(%L) $q$, :'FA'), 0);
+select t_anon();
+select t_fail('anon cannot call it', format($q$ select * from get_products_availability(%L) $q$, :'FA'), 'permission denied');
 
 \echo '== 7 the public surface'
 select t_anon();

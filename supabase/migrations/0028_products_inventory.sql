@@ -341,6 +341,16 @@ begin
 end;
 $$ language plpgsql stable security definer set search_path = public, pg_temp;
 
+-- One call for the whole product list (instead of one per product).
+create or replace function get_products_availability(p_farm uuid)
+returns table (product_id uuid, available int) as $$
+  select s.product_id, min(floor(greatest(i.quantity, 0) / s.units_per_product))::int
+  from product_inventory_sources s
+  join inventory_items i on i.id = s.inventory_item_id
+  where s.farm_id = p_farm and auth.uid() is not null and has_permission(p_farm, 'products.view')
+  group by s.product_id
+$$ language sql stable security definer set search_path = public, pg_temp;
+
 -- The inventory items a product manager may link, WITHOUT giving them the inventory module.
 create or replace function list_linkable_inventory(p_farm uuid)
 returns table (id uuid, name text, sku text, unit text) as $$
@@ -350,9 +360,9 @@ returns table (id uuid, name text, sku text, unit text) as $$
 $$ language sql stable security definer set search_path = public, pg_temp;
 
 revoke execute on function add_product_image(uuid, text, text, text), remove_product_image(uuid),
-  set_primary_product_image(uuid), get_product_stock(uuid), list_linkable_inventory(uuid) from public, anon;
+  set_primary_product_image(uuid), get_product_stock(uuid), get_products_availability(uuid), list_linkable_inventory(uuid) from public, anon;
 grant execute on function add_product_image(uuid, text, text, text), remove_product_image(uuid),
-  set_primary_product_image(uuid), get_product_stock(uuid), list_linkable_inventory(uuid) to authenticated;
+  set_primary_product_image(uuid), get_product_stock(uuid), get_products_availability(uuid), list_linkable_inventory(uuid) to authenticated;
 
 -- 7. A sensible starting set of categories (the table was empty) ---------------------------------
 insert into product_categories (slug, name, description) values
