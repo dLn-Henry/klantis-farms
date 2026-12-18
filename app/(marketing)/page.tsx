@@ -1,15 +1,14 @@
 import Link from "next/link";
 import {
-  ShieldCheck, Leaf, Truck, Lock, ArrowRight, ShoppingCart, Star,
+  ShieldCheck, Leaf, Truck, Lock, ArrowRight,
   PlayCircle, AlertTriangle, Beef, Wheat,
 } from "lucide-react";
 import { Button } from "@/components/ui/Button";
 import { PhotoSlot } from "@/components/ui/PhotoSlot";
 import { SectionHeading } from "@/components/ui/SectionHeading";
 import { NewsletterForm } from "@/components/marketing/NewsletterForm";
-import { categories } from "@/lib/data/mock/categories";
-import { products } from "@/lib/data/mock/products";
-import { formatCurrency } from "@/lib/utils";
+import { ProductCard } from "@/components/shop/ProductCard";
+import { getPublicCategories, getPublicProducts } from "@/lib/data/repositories/public-catalog";
 
 const TRUST_ITEMS = [
   { icon: Leaf, label: "100% Natural" },
@@ -43,8 +42,11 @@ const STEPS = [
   { n: 6, title: "Deliver", body: "Straight to your door" },
 ];
 
-export default function HomePage() {
-  const featured = products.slice(0, 5);
+export const dynamic = "force-dynamic";
+
+export default async function HomePage() {
+  const [categories, allProducts] = await Promise.all([getPublicCategories(), getPublicProducts()]);
+  const featured = allProducts.slice(0, 5);
 
   return (
     <>
@@ -110,21 +112,23 @@ export default function HomePage() {
         </div>
       </div>
 
-      {/* WHAT WE PRODUCE */}
-      <section className="py-16">
-        <div className="max-w-[1280px] mx-auto px-10">
-          <SectionHeading eyebrow="What We Produce" title="Shop by Category" linkHref="/produce" linkLabel="View All Categories" />
-          <div className="grid grid-cols-2 md:grid-cols-5 gap-5">
-            {categories.map((cat) => (
-              <Link key={cat.slug} href={`/produce/${cat.slug}`} className="cat-card block">
-                <span className="cat-icon"><Beef size={26} /></span>
-                <h3 className="text-[14.5px] font-bold">{cat.name}</h3>
-                <p className="text-xs text-ink-soft mt-1">{cat.description}</p>
-              </Link>
-            ))}
+      {/* WHAT WE PRODUCE (only categories that really have something for sale) */}
+      {categories.length > 0 && (
+        <section className="py-16">
+          <div className="max-w-[1280px] mx-auto px-10">
+            <SectionHeading eyebrow="What We Produce" title="Shop by Category" linkHref="/produce" linkLabel="View All Categories" />
+            <div className="grid grid-cols-2 md:grid-cols-5 gap-5">
+              {categories.slice(0, 5).map((cat) => (
+                <Link key={cat.slug} href={`/produce/${cat.slug}`} className="cat-card block">
+                  <span className="cat-icon"><Beef size={26} /></span>
+                  <h3 className="text-[14.5px] font-bold">{cat.name}</h3>
+                  <p className="text-xs text-ink-soft mt-1">{cat.description}</p>
+                </Link>
+              ))}
+            </div>
           </div>
-        </div>
-      </section>
+        </section>
+      )}
 
       {/* HOW WE FARM */}
       <section className="py-16">
@@ -265,34 +269,17 @@ export default function HomePage() {
         </div>
       </section>
 
-      {/* FEATURED PRODUCTS */}
-      <section className="bg-surface py-16">
-        <div className="max-w-[1280px] mx-auto px-10">
-          <SectionHeading eyebrow="Fresh This Week" title="Featured Products" linkHref="/shop" linkLabel="View All Products" />
-          <div className="grid grid-cols-2 lg:grid-cols-5 gap-5">
-            {featured.map((p) => (
-              <div key={p.slug} className="prod-card">
-                <div className="relative h-[150px]">
-                  {p.badge && <span className="prod-badge">{p.badge}</span>}
-                  <PhotoSlot label={`Photo — ${p.name}`} />
-                </div>
-                <div className="p-4">
-                  <h3 className="text-[14.5px] font-bold">{p.name}</h3>
-                  <div className="flex items-center gap-1.5 mt-1.5">
-                    <Star size={12} className="fill-gold stroke-gold" />
-                    <span className="text-[11.5px] text-ink-soft">{p.rating} ({p.reviewCount})</span>
-                  </div>
-                  <div className="text-base font-extrabold text-green mt-2.5">
-                    {p.price > 0 ? formatCurrency(p.price) : "Market price"}{" "}
-                    <small className="text-[11px] font-medium text-ink-soft">/ {p.unit}</small>
-                  </div>
-                  <button className="prod-cart"><ShoppingCart size={14} /> Add to Cart</button>
-                </div>
-              </div>
-            ))}
+      {/* FEATURED PRODUCTS (real products only) */}
+      {featured.length > 0 && (
+        <section className="bg-surface py-16">
+          <div className="max-w-[1280px] mx-auto px-10">
+            <SectionHeading eyebrow="Fresh This Week" title="Featured Products" linkHref="/shop" linkLabel="View All Products" />
+            <div className="grid grid-cols-2 lg:grid-cols-5 gap-5">
+              {featured.map((p) => <ProductCard key={p.id} p={p} />)}
+            </div>
           </div>
-        </div>
-      </section>
+        </section>
+      )}
 
       {/* WHY CHOOSE */}
       <section className="bg-surface py-16">

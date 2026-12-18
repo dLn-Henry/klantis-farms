@@ -355,12 +355,24 @@ export type Database = {
       products: {
         Row: {
           id: string; farm_id: string; slug: string; sku: string; name: string; category_id: string | null;
-          price: number; unit: string; status: string; inventory_item_id: string | null;
-          rating: number | null; review_count: number | null; badge: string | null;
+          price: number; unit: string; status: string; badge: string | null;
+          description: string | null; price_on_request: boolean; low_stock_threshold: number; published_at: string | null;
           created_at: string; updated_at: string;
         };
         Insert: Partial<Database["public"]["Tables"]["products"]["Row"]>;
         Update: Partial<Database["public"]["Tables"]["products"]["Row"]>;
+        Relationships: [];
+      };
+      product_inventory_sources: {
+        Row: { id: string; farm_id: string; product_id: string; inventory_item_id: string; units_per_product: number; created_at: string };
+        Insert: Partial<Database["public"]["Tables"]["product_inventory_sources"]["Row"]>;
+        Update: Partial<Database["public"]["Tables"]["product_inventory_sources"]["Row"]>;
+        Relationships: [];
+      };
+      product_images: {
+        Row: { id: string; farm_id: string; product_id: string; media_id: string; path: string; alt_text: string | null; sort_order: number; created_at: string };
+        Insert: Partial<Database["public"]["Tables"]["product_images"]["Row"]>;
+        Update: Partial<Database["public"]["Tables"]["product_images"]["Row"]>;
         Relationships: [];
       };
       customers: {
@@ -488,6 +500,24 @@ export type Database = {
         Args: { p_farm_id: string; p_prefix: string };
         Returns: string;
       };
+      get_public_products: {
+        Args: { p_category?: string | null; p_slug?: string | null };
+        Returns: {
+          id: string; slug: string; name: string; description: string | null; price: number; price_on_request: boolean;
+          unit: string; badge: string | null; category_slug: string | null; category_name: string | null;
+          stock_status: string; available_quantity: number | null; images: { path: string; alt: string | null }[];
+        }[];
+      };
+      get_public_categories: {
+        Args: Record<string, never>;
+        Returns: { slug: string; name: string; description: string | null; product_count: number }[];
+      };
+      get_product_stock: { Args: { p_product: string }; Returns: unknown };
+      get_products_availability: { Args: { p_farm: string }; Returns: { product_id: string; available: number | null }[] };
+      list_linkable_inventory: { Args: { p_farm: string }; Returns: { id: string; name: string; sku: string; unit: string }[] };
+      add_product_image: { Args: { p_product: string; p_path: string; p_file_name: string; p_alt: string }; Returns: string };
+      remove_product_image: { Args: { p_image: string }; Returns: string };
+      set_primary_product_image: { Args: { p_image: string }; Returns: undefined };
       list_farm_team: {
         Args: { p_farm_id: string };
         Returns: {

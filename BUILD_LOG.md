@@ -219,6 +219,63 @@ idempotence/forgery, calendar, history); `tests/calendar.test.mts` (46);
 `tests/navigation.test.mts` (27). Known follow-ups: farm diary and
 attendance/timesheets (next in Workforce), task notifications (1F), reminders.
 
+### 0028 - Real products linked to inventory (Phase 2)
+
+- **Availability is derived, never typed.** `product_inventory_sources` says "1 tray uses
+  30 eggs"; available = the smallest whole number of products every source can supply
+  (eggs and crates: the scarcest limits it; fractions work; negative stock counts as none).
+  Replaces `products.inventory_item_id` (existing links migrated). The stock STATUS
+  (In stock / Low stock / Out of stock) is computed; the status column is now only
+  Active / Draft / Archived.
+- **The public sees only a fixed list of safe columns.** `get_public_products()` and
+  `get_public_categories()` (security definer, anon-callable by design, on the verify
+  allowlist): Active products of active farms, no SKU, no farm id, no inventory link,
+  and the exact stock number only when it is LOW ("only 3 left"). The old policy that let
+  anyone read the whole `products` table is dropped, and `verify_schema.sql` fails if a
+  products policy without a permission check ever returns.
+- **Publishing is guarded by the database**: products are created as drafts; to go Active
+  they need a price (or "price on request"), at least one linked inventory item and at
+  least one photo; a published web address can't change; archived must return to Draft
+  first; you can't delete the last link or last photo of a published product.
+- **Photos without opening the media library**: the Sales Manager has no `media.*`
+  permission (your rule: Owner/Manager only). A narrow storage policy lets product
+  managers upload ONLY into `<farm>/products/<product-id>/` in the public bucket;
+  `add_product_image()` checks the real stored file (owner, type JPG/PNG/WebP, 5 MB,
+  8 per product) and records it in `media` (so the Owner still sees it in the library)
+  and `product_images`. The server also sniffs the actual bytes before registering and
+  deletes a bad file. The library refuses to delete a photo a product uses.
+- **Product managers link inventory without the inventory module**:
+  `list_linkable_inventory()` returns only name/SKU/unit, and `get_product_stock()` shows
+  "enough for N trays" per source but never raw quantities.
+- **Public site**: `/shop`, new `/shop/[slug]` (gallery, price, availability, JSON-LD
+  with escaping), `/produce`, `/produce/[category]`, homepage categories and featured
+  products, and the header menu all read the real catalogue; categories show only when
+  they have something for sale, with real counts. Empty states are honest. **Removed**:
+  mock products, mock categories (with their fake counts), fake star ratings, and the
+  "Add to Cart" buttons that did nothing (product pages say online ordering is opening
+  soon and link to Contact until Phase 3).
+- **Dashboard**: `/dashboard/products` (real list: photo, price, derived availability,
+  status), `/new`, and `/[id]` (publish checklist, photos, inventory links, details).
+  Global search already linked to `/dashboard/products/<id>`, which the old slug-based
+  pages never served; that works now.
+- **Not done / for your decision**:
+  * **Approving a harvest still does not add stock.** Which inventory item a crop feeds
+    (and whether it is automatic) is your call; until then stock is added by an inventory
+    transaction.
+  * **Other mock content on the homepage** (outside products) still looks live: the small
+    "dashboard" stat tiles and "2 veterinary reports awaiting review" line, the "A Day on
+    Klantis Farms" ledger (labelled representative but says it "mirrors what's actually
+    tracked"), the "10+ years / 1,000+ animals" style statistics, and trust claims such as
+    "Secure Payments" before payments exist. These break your no-mock-numbers rule and
+    need your wording or real data.
+  * Orphaned uploads (a browser closed between upload and registering) stay in storage.
+  * Category management UI (add with SQL for now), price history, and reviews.
+  * Reservations: availability reads inventory directly; Phase 3 adds reservations so a
+    paid-but-unfulfilled order can't be oversold.
+Tested: `supabase/tests/run.sh` 778 cases (+103 for 0028); `tests/products.test.mts` (60,
+including guards that fail if mock product data, fake ratings or Add-to-Cart return to
+the public pages).
+
 ### 0026 and 0027 - Workforce (Phase 1I)
 
 **Farm diary (0026)**

@@ -6,7 +6,6 @@ import { usePathname } from "next/navigation";
 import { Search, User, ShoppingCart, Menu, Facebook, Instagram, ChevronDown } from "lucide-react";
 import { BrandMark } from "@/components/layout/BrandMark";
 import type { SiteContent } from "@/lib/site-settings";
-import { categories } from "@/lib/data/mock/categories";
 
 const NAV_LINKS = [
   { label: "Home", href: "/", dropdown: false },
@@ -20,7 +19,9 @@ const NAV_LINKS = [
 
 export type HeaderSite = Pick<SiteContent, "name" | "tagline" | "announcementBar" | "deliveryRegionNote" | "social" | "logoUrl">;
 
-export function SiteHeader({ site }: { site: HeaderSite }) {
+export type HeaderCategory = { slug: string; name: string; productCount: number };
+
+export function SiteHeader({ site, categories }: { site: HeaderSite; categories: HeaderCategory[] }) {
   const [open, setOpen] = useState(false);
   const [shopOpen, setShopOpen] = useState(false);
   const pathname = usePathname();

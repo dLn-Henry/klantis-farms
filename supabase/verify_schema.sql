@@ -11,6 +11,8 @@
 -- ============================================================================
 with
 expected_tables(name) as (values
+    ('product_images'),
+    ('product_inventory_sources'),
     ('attendance_adjustments'),
     ('attendance_records'),
     ('diary_entries'),
@@ -69,6 +71,16 @@ expected_tables(name) as (values
     ('veterinary_reports')
 ),
 expected_functions(sig) as (values
+    ('add_product_image(p_product uuid, p_path text, p_file_name text, p_alt text)'),
+    ('get_product_stock(p_product uuid)'),
+    ('get_products_availability(p_farm uuid)'),
+    ('get_public_categories()'),
+    ('get_public_products(p_category text, p_slug text)'),
+    ('guard_product()'),
+    ('guard_product_source()'),
+    ('list_linkable_inventory(p_farm uuid)'),
+    ('remove_product_image(p_image uuid)'),
+    ('set_primary_product_image(p_image uuid)'),
     ('add_manual_attendance(p_farm uuid, p_user uuid, p_in timestamp with time zone, p_out timestamp with time zone, p_reason text)'),
     ('adjust_attendance(p_record uuid, p_in timestamp with time zone, p_out timestamp with time zone, p_reason text)'),
     ('attendance_adjustments_immutable()'),
@@ -154,6 +166,9 @@ expected_functions(sig) as (values
     ('task_history_trigger()')
 ),
 expected_triggers(name) as (values
+    ('product_inventory_sources.product_sources_guard'),
+    ('products.audit_products'),
+    ('products.products_guard'),
     ('attendance_adjustments.attendance_adjustments_no_change'),
     ('diary_entries.audit_diary_entries'),
     ('diary_entries.diary_entries_guard'),
@@ -202,7 +217,6 @@ expected_triggers(name) as (values
     ('media.guard_media_update_trigger'),
     ('orders.audit_orders'),
     ('orders.guard_ref_orders'),
-    ('products.guard_ref_products'),
     ('settings.guard_settings_trigger'),
     ('supplier_purchases.guard_ref_supplier_purch'),
     ('suppliers.audit_suppliers'),
@@ -299,6 +313,20 @@ problems as (
     where n.nspname = 'public' and p.proname in ('notify', 'notify_permission_holders')
       and (has_function_privilege('anon', p.oid, 'execute') or has_function_privilege('authenticated', p.oid, 'execute'))
   union all
+  -- Products (0028): the public reads ONLY through the catalogue functions, never the table.
+  select 'PRODUCTS POLICY WITHOUT A PERMISSION CHECK', polname::text
+    from pg_policy where polrelid = 'public.products'::regclass and polcmd in ('r', '*')
+      and coalesce(pg_get_expr(polqual, polrelid), 'true') !~ '(has_permission|is_farm_member|has_farm_role)'
+  union all
+  select 'PRODUCT PHOTOS WRITABLE BY CLIENT', polname::text
+    from pg_policy where polrelid = 'public.product_images'::regclass and polcmd in ('a', 'w', 'd', '*')
+  union all
+  select 'PRODUCT FUNCTION CALLABLE BY ANON', p.proname
+    from pg_proc p join pg_namespace n on n.oid = p.pronamespace
+    where n.nspname = 'public'
+      and p.proname in ('add_product_image', 'remove_product_image', 'set_primary_product_image', 'get_product_stock', 'get_products_availability', 'list_linkable_inventory')
+      and has_function_privilege('anon', p.oid, 'execute')
+  union all
   -- Workforce (0026/0027): hours can only be written through the functions, and the
   -- diary is a record that can't be deleted.
   select 'ATTENDANCE WRITABLE BY CLIENT', polname::text
@@ -335,7 +363,7 @@ problems as (
     from pg_proc p join pg_namespace n on n.oid = p.pronamespace
     where n.nspname = 'public' and p.prosecdef and p.prorettype <> 'trigger'::regtype
       and has_function_privilege('anon', p.oid, 'execute')
-      and p.proname not in ('is_farm_member', 'has_farm_role', 'has_permission', 'is_platform_admin', 'is_assigned_animal', 'is_task_assignee')
+      and p.proname not in ('is_farm_member', 'has_farm_role', 'has_permission', 'is_platform_admin', 'is_assigned_animal', 'is_task_assignee', 'get_public_products', 'get_public_categories')
 )
 select kind, detail from problems
 union all
