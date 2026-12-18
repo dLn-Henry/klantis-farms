@@ -81,4 +81,20 @@ t("the public function never selects the SKU or the inventory link", (() => { co
 for (const f of ["lib/data/repositories/public-catalog.ts"]) {
   if (fs.existsSync(path.join(root, f))) { const src = fs.readFileSync(path.join(root, f), "utf8"); t(`${f} reads only through the catalogue functions`, !/\.from\("products"\)|\.from\("inventory_items"\)/.test(src)); }
 }
+// no mock data, fake ratings or dead buttons on the public pages
+const walk = (dir: string): string[] => fs.readdirSync(dir, { withFileTypes: true }).flatMap((e) => e.isDirectory() ? walk(path.join(dir, e.name)) : [path.join(dir, e.name)]);
+const pub = [...walk(path.join(root, "app/(marketing)")), ...walk(path.join(root, "components/shop")), path.join(root, "components/layout/SiteHeader.tsx")].filter((f) => /\.tsx?$/.test(f));
+t("public pages found", pub.length > 5);
+for (const f of pub) {
+  const src = fs.readFileSync(f, "utf8"); const rel = path.relative(root, f);
+  if (/mock\/(products|categories)/.test(src)) t(`${rel} imports mock products/categories`, false);
+  if (/prod-cart|Add to Cart/.test(src)) t(`${rel} has an Add to Cart button before checkout exists`, false);
+  if (/reviewCount|\.rating|fill-gold/.test(src)) t(`${rel} shows a rating`, false);
+}
+t("no public page imports mock products or categories", !pub.some((f) => /mock\/(products|categories)/.test(fs.readFileSync(f, "utf8"))));
+t("no Add to Cart before checkout exists", !pub.some((f) => /prod-cart|Add to Cart/.test(fs.readFileSync(f, "utf8"))));
+t("no star ratings on public pages", !pub.some((f) => /reviewCount|\.rating|fill-gold/.test(fs.readFileSync(f, "utf8"))));
+t("the mock product and category data is gone", !fs.existsSync(path.join(root, "lib/data/mock/products.ts")) && !fs.existsSync(path.join(root, "lib/data/mock/categories.ts")));
+const jsonLd = fs.readFileSync(path.join(root, "app/(marketing)/shop/[slug]/page.tsx"), "utf8");
+t("structured data escapes < so product text can't close the script tag", jsonLd.includes("/</g") && jsonLd.includes("u003c"));
 process.exit(fails ? 1 : 0);

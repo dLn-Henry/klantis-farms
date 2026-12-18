@@ -1,86 +1,46 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { notFound } from "next/navigation";
-import { ChevronLeft, ExternalLink } from "lucide-react";
+import { notFound, redirect } from "next/navigation";
+import { ArrowLeft } from "lucide-react";
 import { DashboardTopbar } from "@/components/layout/DashboardTopbar";
-import { StatusBadge } from "@/components/ui/StatusBadge";
-import { getProductBySlug } from "@/lib/data/repositories/products";
-import { getInventoryItemById } from "@/lib/data/repositories/inventory";
-import { getInventoryStatus } from "@/lib/data/mock/inventory";
-import { categories } from "@/lib/data/mock/categories";
-import { formatCurrency } from "@/lib/utils";
+import { ProductForm } from "@/components/products/ProductForm";
+import { ProductSources } from "@/components/products/ProductSources";
+import { ProductPhotos } from "@/components/products/ProductPhotos";
+import { ProductStatusPanel } from "@/components/products/ProductStatusPanel";
+import { getAccess, can } from "@/lib/auth/access";
+import { getLinkableInventory, getProductCategories, getProductDetail } from "@/lib/data/repositories/products";
 
-type Props = { params: { id: string } };
+export const metadata: Metadata = { title: "Product" };
+export const dynamic = "force-dynamic";
 
-export async function generateMetadata({ params }: Props): Promise<Metadata> {
-  const product = await getProductBySlug(params.id);
-  return { title: product?.name ?? "Product" };
-}
-
-export default async function ProductDetailPage({ params }: Props) {
-  const product = await getProductBySlug(params.id);
-  if (!product) return notFound();
-
-  const category = categories.find((c) => c.slug === product.categorySlug);
-  const inventoryItem = product.inventoryItemId ? await getInventoryItemById(product.inventoryItemId) : undefined;
+export default async function ProductPage({ params }: { params: { id: string } }) {
+  const access = await getAccess();
+  if (!can(access, "products.view")) redirect("/dashboard");
+  const product = await getProductDetail(params.id);
+  if (!product) notFound();
+  const editable = can(access, "products.edit");
+  const [categories, linkable] = await Promise.all([getProductCategories(), editable ? getLinkableInventory(product.farmId) : Promise.resolve([])]);
 
   return (
     <>
       <DashboardTopbar title="Products" />
-
-      <div className="p-6 lg:p-8 max-w-[800px]">
-        <Link href="/dashboard/products" className="inline-flex items-center gap-1 text-xs font-bold text-ink-soft hover:text-green mb-5">
-          <ChevronLeft size={14} /> Back to Products
-        </Link>
-
-        <div className="flex items-center gap-3 mb-1">
+      <div className="p-6 lg:p-8 max-w-[860px] space-y-6">
+        <div>
+          <Link href="/dashboard/products" className="inline-flex items-center gap-1.5 text-sm font-bold text-green mb-4"><ArrowLeft size={14} /> Back to products</Link>
           <h2 className="text-xl font-extrabold">{product.name}</h2>
-          <StatusBadge status={product.status} />
-        </div>
-        <p className="text-sm text-ink-soft mb-7">{product.sku} · {category?.name}</p>
-
-        <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-4 mb-6">
-          {[
-            ["Price", product.price > 0 ? `${formatCurrency(product.price)} / ${product.unit}` : "Market price"],
-            ["Rating", `${product.rating} (${product.reviewCount} reviews)`],
-            ["Category", category?.name ?? "—"],
-          ].map(([label, value]) => (
-            <div key={label} className="bg-white border border-border rounded-md p-4">
-              <span className="text-[11px] font-bold text-ink-soft uppercase tracking-wide">{label}</span>
-              <p className="text-sm font-bold mt-1">{value}</p>
-            </div>
-          ))}
+          <p className="text-xs text-ink-soft mt-1">{product.sku}{product.available !== null && ` · ${product.available} ${product.unit}${product.available === 1 ? "" : "s"} available to sell right now`}</p>
         </div>
 
-        {inventoryItem ? (
-          <Link
-            href={`/dashboard/inventory/${inventoryItem.id}`}
-            className="flex items-center justify-between bg-mist border border-border rounded-md px-5 py-4 mb-4"
-          >
-            <div>
-              <span className="text-xs font-bold text-ink-soft uppercase tracking-wide">Backed By Inventory</span>
-              <p className="text-sm font-bold mt-0.5">
-                {inventoryItem.name} — {inventoryItem.quantity.toLocaleString()} {inventoryItem.unit} available
-              </p>
-            </div>
-            <StatusBadge status={getInventoryStatus(inventoryItem)} />
-          </Link>
-        ) : (
-          <div className="bg-[#FDF3E3] border border-[#F0DBAF] rounded-md px-5 py-4 mb-4">
-            <p className="text-sm font-semibold">
-              Not linked to an inventory item. Available quantity is unmanaged for this product.
-            </p>
-          </div>
-        )}
-
-        <a
-          href={`/shop`}
-          target="_blank"
-          rel="noreferrer"
-          className="link-arrow"
-        >
-          View in Public Shop <ExternalLink size={13} />
-        </a>
+        <ProductStatusPanel
+          id={product.id} slug={product.slug} status={product.status} editable={editable}
+          facts={{ name: product.name, unit: product.unit, price: product.price, priceOnRequest: product.priceOnRequest, sourceCount: product.sources.length, imageCount: product.photos.length }}
+        />
+        <ProductPhotos productId={product.id} farmId={product.farmId} photos={product.photos} editable={editable} />
+        <ProductSources productId={product.id} productUnit={product.unit} sources={product.sources} options={linkable} editable={editable} />
+        <ProductForm
+          mode="edit" id={product.id} categories={categories} editable={editable} slugLocked={!!product.publishedAt}
+          initial={{ name: product.name, slug: product.slug, categoryId: product.categoryId, price: product.price, priceOnRequest: product.priceOnRequest, unit: product.unit, badge: product.badge, description: product.description, lowStockThreshold: product.lowStockThreshold }}
+        />
       </div>
     </>
   );

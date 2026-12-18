@@ -39,7 +39,7 @@ In your Supabase project dashboard, go to **SQL Editor**. Open each file in
 time, in numeric order**. Later files depend on earlier ones. If one errors,
 stop and read the error; don't skip ahead.
 
-Run **every** file, `0001` through `0027` (see `BUILD_LOG.md` for what each
+Run **every** file, `0001` through `0028` (see `BUILD_LOG.md` for what each
 one does). `0007` is safe to run even if you've effectively got it already
 (it is idempotent).
 
@@ -70,6 +70,26 @@ notify pgrst, 'reload schema';
 
 Alternatively, with the Supabase CLI installed and the project linked
 (`npx supabase link`), `npx supabase db push` applies all migrations at once.
+
+### About migration 0028 (products linked to inventory)
+
+Run `0028` after `0027` (it stops with "Run migration 0027 first" otherwise). It
+**reshapes the products table**, so read this first:
+- `products.inventory_item_id` is replaced by a proper link table
+  (`product_inventory_sources`); any existing link is carried over with "1 product
+  uses 1 inventory unit". Ratings and review counts (they were mock) are removed.
+  The status "Out of Stock" no longer exists as a typed value: it is derived.
+- The old rule that let **anyone read the raw products table** is removed. The public
+  site now reads only through two functions. If you had any custom code reading
+  `products` as a visitor, it needs to use `get_public_products()` instead.
+- Nine default **product categories** are added (Fresh Produce, Livestock, Poultry,
+  Eggs, Fish, Dairy, Meat, Processed Foods, Other). Add more with SQL for now.
+- Products are created as **drafts** and can only be published with a price (or
+  "price on request"), at least one linked inventory item, and one photo.
+- **Photos**: product managers (Sales Manager) can upload photos for their own products
+  without being given the media library. Photos land in the public `site-media` bucket
+  under `<farm>/products/<product>/` and also appear in the Owner/Manager media library.
+Re-run `verify_schema.sql` afterwards.
 
 ### About migrations 0026 and 0027 (farm diary, attendance and timesheets)
 
