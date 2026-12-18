@@ -38,9 +38,6 @@ and a live test against a real Postgres all exist (see BUILD_LOG.md).
             decided in the Approval centre (0027). Leave requests, payroll and
             scheduled shifts are NOT included; they come later if wanted.
 - [x] **Phase 2 - Real products linked to inventory** (0028): products with photos, derived availability, publish guards, and the public shop / product pages / categories reading the real catalogue (no mock data, no fake ratings). Still open: harvest approval does not add stock; cart and checkout are Phase 3.
-- [ ] ~~Phase 2 (original note)~~
-      `product_inventory_sources`; public shop/produce read from the DB;
-      product images.
 - [ ] **Phase 3 - Commerce with Paystack.** Cart, checkout, order creation
       with stock reservation, verified idempotent webhook, pickup/delivery,
       customer account + tracking, receipts.
