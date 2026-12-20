@@ -100,6 +100,7 @@ create index payments_order_idx on payments (order_id);
 
 create table order_events (
   id uuid primary key default uuid_generate_v4(),
+  seq bigint generated always as identity,          -- events written in one transaction share a timestamp; this keeps their true order
   farm_id uuid not null references farms(id) on delete cascade,
   order_id uuid not null references orders(id) on delete cascade,
   event text not null,
@@ -107,7 +108,7 @@ create table order_events (
   note text,
   created_at timestamptz not null default now()
 );
-create index order_events_order_idx on order_events (order_id, created_at);
+create index order_events_order_idx on order_events (order_id, seq);
 
 alter table inventory_reservations enable row level security;
 alter table payments enable row level security;
@@ -392,7 +393,7 @@ $$ language plpgsql security definer set search_path = public, pg_temp;
 -- The shop serves one farm for now; its delivery fee and pickup details come from Settings.
 create or replace function get_checkout_options()
 returns jsonb as $$
-  with f as (select id, name from farms where status = 'active' order by created_at limit 1),
+  with f as (select id, name from farms where status = 'active' order by created_at, id limit 1),
        s as (select key, value from settings where farm_id = (select id from f) and key like 'commerce.%')
   select jsonb_build_object(
     'farm_name', (select name from f),
@@ -720,7 +721,7 @@ begin
     'currency', o.currency, 'contact_name', o.contact_name, 'contact_phone', o.contact_phone, 'notes', o.notes, 'paid_at', o.paid_at,
     'items', coalesce((select jsonb_agg(jsonb_build_object('name', i.product_name_snapshot, 'unit', i.unit, 'quantity', i.quantity, 'unit_price', i.unit_price,
                                                          'line_total', round(i.quantity * i.unit_price, 2)) order by i.created_at) from order_items i where i.order_id = o.id), '[]'::jsonb),
-    'events', coalesce((select jsonb_agg(jsonb_build_object('event', e.event, 'at', e.created_at) order by e.created_at, e.id) from order_events e where e.order_id = o.id
+    'events', coalesce((select jsonb_agg(jsonb_build_object('event', e.event, 'at', e.created_at) order by e.seq) from order_events e where e.order_id = o.id
                         and e.event <> 'Refund noted'), '[]'::jsonb),
     'payment', (select jsonb_build_object('reference', p.reference, 'channel', p.channel, 'paid_at', p.paid_at, 'provider', p.provider)
                 from payments p where p.order_id = o.id and p.status = 'Successful' order by p.paid_at limit 1),
