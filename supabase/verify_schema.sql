@@ -11,6 +11,9 @@
 -- ============================================================================
 with
 expected_tables(name) as (values
+    ('inventory_reservations'),
+    ('order_events'),
+    ('payments'),
     ('product_images'),
     ('product_inventory_sources'),
     ('attendance_adjustments'),
@@ -71,6 +74,26 @@ expected_tables(name) as (values
     ('veterinary_reports')
 ),
 expected_functions(sig) as (values
+    ('begin_payment(p_order uuid)'),
+    ('cancel_my_order(p_order uuid)'),
+    ('confirm_payment(p_reference text, p_amount_minor bigint, p_currency text, p_channel text, p_payload jsonb)'),
+    ('expire_stale_orders()'),
+    ('fail_payment(p_reference text, p_payload jsonb)'),
+    ('get_checkout_options()'),
+    ('get_my_order(p_order uuid)'),
+    ('guard_inventory_transaction()'),
+    ('guard_order()'),
+    ('guard_order_item()'),
+    ('log_order_event()'),
+    ('mark_order_paid(p_order uuid)'),
+    ('order_records_immutable()'),
+    ('order_stock_needs(p_order uuid)'),
+    ('place_order(p_items jsonb, p_method text, p_name text, p_phone text, p_address text, p_notes text)'),
+    ('recalc_order_totals()'),
+    ('record_manual_payment(p_order uuid, p_method text, p_note text)'),
+    ('record_refund(p_order uuid, p_reason text, p_restock boolean)'),
+    ('release_on_cancel()'),
+    ('reserve_order_stock(p_order uuid)'),
     ('add_product_image(p_product uuid, p_path text, p_file_name text, p_alt text)'),
     ('get_product_stock(p_product uuid)'),
     ('get_products_availability(p_farm uuid)'),
@@ -166,6 +189,12 @@ expected_functions(sig) as (values
     ('task_history_trigger()')
 ),
 expected_triggers(name) as (values
+    ('order_events.order_events_no_change'),
+    ('order_items.order_items_guard'),
+    ('order_items.order_items_totals'),
+    ('orders.orders_event_log'),
+    ('orders.orders_guard'),
+    ('orders.orders_release_reservations'),
     ('product_inventory_sources.product_sources_guard'),
     ('products.audit_products'),
     ('products.products_guard'),
@@ -313,6 +342,26 @@ problems as (
     where n.nspname = 'public' and p.proname in ('notify', 'notify_permission_holders')
       and (has_function_privilege('anon', p.oid, 'execute') or has_function_privilege('authenticated', p.oid, 'execute'))
   union all
+  -- Commerce (0029): money moves only through the server and the order functions.
+  select 'PAYMENT RECORDS WRITABLE BY CLIENT', polname::text
+    from pg_policy where polrelid in ('public.payments'::regclass, 'public.order_events'::regclass, 'public.inventory_reservations'::regclass)
+      and polcmd in ('a', 'w', 'd', '*')
+  union all
+  select 'PAYMENT CONFIRMATION CALLABLE BY CLIENT', p.proname
+    from pg_proc p join pg_namespace n on n.oid = p.pronamespace
+    where n.nspname = 'public' and p.proname in ('confirm_payment', 'fail_payment', 'mark_order_paid', 'reserve_order_stock', 'order_stock_needs')
+      and (has_function_privilege('anon', p.oid, 'execute') or has_function_privilege('authenticated', p.oid, 'execute'))
+  union all
+  select 'PAYMENT CONFIRMATION NOT AVAILABLE TO THE SERVER', p.proname
+    from pg_proc p join pg_namespace n on n.oid = p.pronamespace
+    where n.nspname = 'public' and p.proname in ('confirm_payment', 'fail_payment')
+      and not has_function_privilege('service_role', p.oid, 'execute')
+  union all
+  select 'ORDER FUNCTION CALLABLE BY ANON', p.proname
+    from pg_proc p join pg_namespace n on n.oid = p.pronamespace
+    where n.nspname = 'public' and p.proname in ('place_order', 'begin_payment', 'record_manual_payment', 'record_refund', 'cancel_my_order', 'get_my_order', 'expire_stale_orders')
+      and has_function_privilege('anon', p.oid, 'execute')
+  union all
   -- Products (0028): the public reads ONLY through the catalogue functions, never the table.
   select 'PRODUCTS POLICY WITHOUT A PERMISSION CHECK', polname::text
     from pg_policy where polrelid = 'public.products'::regclass and polcmd in ('r', '*')
@@ -363,7 +412,7 @@ problems as (
     from pg_proc p join pg_namespace n on n.oid = p.pronamespace
     where n.nspname = 'public' and p.prosecdef and p.prorettype <> 'trigger'::regtype
       and has_function_privilege('anon', p.oid, 'execute')
-      and p.proname not in ('is_farm_member', 'has_farm_role', 'has_permission', 'is_platform_admin', 'is_assigned_animal', 'is_task_assignee', 'get_public_products', 'get_public_categories')
+      and p.proname not in ('is_farm_member', 'has_farm_role', 'has_permission', 'is_platform_admin', 'is_assigned_animal', 'is_task_assignee', 'get_public_products', 'get_public_categories', 'get_checkout_options')
 )
 select kind, detail from problems
 union all
