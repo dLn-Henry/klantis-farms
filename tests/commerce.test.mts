@@ -135,6 +135,31 @@ t("same-site paths pass", rd.safeNextPath("/checkout") === "/checkout" && rd.saf
 t("external or tricky paths are refused", [null, "", "https://evil.com", "//evil.com", "/\\evil.com", "javascript:alert(1)", "/a://b", "evil", "/\u0000x"].every((p) => rd.safeNextPath(p) === null));
 t("a fallback is used", rd.safeNextPath("https://evil.com", "/dashboard") === "/dashboard");
 
+// ---------- pricing the cart from the live catalogue ----------
+{
+  const prod = (o: Record<string, unknown>) => ({ id: A, slug: "eggs", name: "Eggs", description: "", price: 12.5, priceOnRequest: false, unit: "tray", badge: "", categorySlug: "", categoryName: "", stock: "In Stock" as const, available: null, images: [], ...o });
+  const one = (q: number, o: Record<string, unknown> = {}) => c.priceCart([{ productId: A, quantity: q }], [prod(o)]).lines[0];
+  t("a line is priced from the catalogue", one(2).lineMinor === 2500 && one(2).sellable && one(2).problem === null);
+  t("price on request can't be ordered or charged", !one(1, { priceOnRequest: true }).sellable && one(1, { priceOnRequest: true }).lineMinor === 0);
+  t("out of stock is flagged", one(1, { stock: "Out of Stock" }).problem === "Out of stock.");
+  t("more than is left is flagged", one(5, { stock: "Low Stock", available: 3 }).problem === "Only 3 left.");
+  const gone = c.priceCart([{ productId: B, quantity: 1 }], [prod({})]);
+  t("a product no longer for sale is reported, not priced", gone.lines.length === 0 && gone.missing[0] === B);
+}
+{
+  const saved = { ...process.env };
+  process.env.PAYSTACK_SECRET_KEY = "x"; process.env.SUPABASE_SERVICE_ROLE_KEY = "y"; delete process.env.NEXT_PUBLIC_SITE_URL;
+  t("no site address means checkout stays off", ps.isCheckoutReady() === false);
+  process.env.NEXT_PUBLIC_SITE_URL = "https://farm.example";
+  t("checkout is on with all three settings", ps.isCheckoutReady() === true);
+  delete process.env.PAYSTACK_SECRET_KEY;
+  t("no Paystack key means checkout stays off", ps.isCheckoutReady() === false);
+  process.env = saved;
+}
+t("the browser-safe cart module has no server imports", !/from "node:|lib\/paystack|lib\/supabase/.test(fs.readFileSync(path.join(root, "lib/cart.ts"), "utf8")));
+t("no client component imports the server commerce module", fs.readdirSync(path.join(root, "components"), { recursive: true }).map(String).filter((f) => f.endsWith(".tsx")).every((f) => { const s = fs.readFileSync(path.join(root, "components", f), "utf8"); return !/^\s*"use client"/.test(s) || !s.includes('"@/lib/commerce"'); }));
+t("the order is only created after checking payments are on", (() => { const s = fs.readFileSync(path.join(root, "lib/actions/checkout.ts"), "utf8"); const f = s.slice(s.indexOf("function placeOrderAndStartPayment")); return f.indexOf("isCheckoutReady()") > -1 && f.indexOf("isCheckoutReady()") < f.indexOf('rpc("place_order"'); })());
+
 // ---------- where the secrets can and can't go ----------
 const walk = (dir: string): string[] => fs.readdirSync(dir, { withFileTypes: true }).flatMap((e) => e.name === "node_modules" || e.name === ".next" ? [] : e.isDirectory() ? walk(path.join(dir, e.name)) : [path.join(dir, e.name)]);
 const sources = [...walk(path.join(root, "app")), ...walk(path.join(root, "components")), ...walk(path.join(root, "lib"))].filter((f) => /\.tsx?$/.test(f));

@@ -19,6 +19,7 @@ type OrderRow = {
   address: string | null;
   payment_status: string;
   status: string;
+  needs_attention?: string | null;
 };
 
 type OrderItemRow = {
@@ -73,14 +74,16 @@ async function attachItemsAndCustomers(
     address: row.address ?? "",
     paymentStatus: row.payment_status as Order["paymentStatus"],
     status: row.status as Order["status"],
+    needsAttention: !!row.needs_attention,
   }));
 }
 
 export async function getAllOrders(): Promise<Order[]> {
   const supabase = createClient();
+  await supabase.rpc("expire_stale_orders");      // unpaid for 24h -> cancelled
   const { data, error } = await supabase
     .from("orders")
-    .select("id, order_number, customer_id, order_date, delivery_method, delivery_fee, address, payment_status, status")
+    .select("id, order_number, customer_id, order_date, delivery_method, delivery_fee, address, payment_status, status, needs_attention")
     .order("order_date", { ascending: false });
 
   if (error) throw error;
@@ -91,11 +94,23 @@ export async function getOrderById(id: string): Promise<Order | undefined> {
   const supabase = createClient();
   const { data, error } = await supabase
     .from("orders")
-    .select("id, order_number, customer_id, order_date, delivery_method, delivery_fee, address, payment_status, status")
+    .select("id, order_number, customer_id, order_date, delivery_method, delivery_fee, address, payment_status, status, needs_attention")
     .eq("id", id)
     .single();
 
   if (error || !data) return undefined;
   const [order] = await attachItemsAndCustomers([data]);
   return order;
+}
+
+/** Everything the 0029 columns and tables add to one order. Staff only: RLS requires orders.view. */
+export async function getOrderExtras(id: string) {
+  const supabase = createClient();
+  const [order, events, payments] = await Promise.all([
+    supabase.from("orders").select("total, subtotal, contact_name, contact_phone, notes, needs_attention, paid_at").eq("id", id).maybeSingle(),
+    supabase.from("order_events").select("id, event, note, created_at").eq("order_id", id).order("seq"),
+    supabase.from("payments").select("id, reference, provider, amount_minor, status, channel, note, created_at").eq("order_id", id).order("created_at"),
+  ]);
+  if (order.error || events.error || payments.error) throw new Error("Couldn't load this order.");
+  return { order: order.data, events: events.data ?? [], payments: payments.data ?? [] };
 }

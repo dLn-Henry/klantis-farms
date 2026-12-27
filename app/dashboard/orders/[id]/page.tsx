@@ -5,7 +5,11 @@ import { ChevronLeft } from "lucide-react";
 import { DashboardTopbar } from "@/components/layout/DashboardTopbar";
 import { StatusBadge } from "@/components/ui/StatusBadge";
 import { OrderStatusActions } from "@/components/dashboard/OrderStatusActions";
-import { getOrderById } from "@/lib/data/repositories/orders";
+import { getOrderById, getOrderExtras } from "@/lib/data/repositories/orders";
+import { OrderPaymentPanel } from "@/components/dashboard/OrderPaymentPanel";
+import { getAccess, can } from "@/lib/auth/access";
+import { formatMoney, nextStatuses } from "@/lib/commerce";
+import { createClient } from "@/lib/supabase/server";
 import { orderSubtotal, orderTotal } from "@/lib/data/mock/orders";
 import { getAllCustomers } from "@/lib/data/repositories/customers";
 import { formatCurrency } from "@/lib/utils";
@@ -18,8 +22,10 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
 }
 
 export default async function OrderDetailPage({ params }: Props) {
+  await createClient().rpc("expire_stale_orders");
   const order = await getOrderById(params.id);
   if (!order) return notFound();
+  const [extras, access] = await Promise.all([getOrderExtras(params.id), getAccess()]);
 
   const customers = await getAllCustomers();
   const customer = customers.find((c) => c.id === order.customerId);
@@ -45,6 +51,10 @@ export default async function OrderDetailPage({ params }: Props) {
           ) : order.customerName}
           {" "}· {order.date} · {order.deliveryMethod}
         </p>
+
+        {extras.order?.needs_attention && (
+          <p role="alert" className="bg-[#FFF4E0] border border-[#F0D9A8] rounded-md px-4 py-3 mb-6 text-sm font-semibold">{extras.order.needs_attention}</p>
+        )}
 
         <div className="grid lg:grid-cols-[1.4fr_1fr] gap-6">
           <div>
@@ -74,12 +84,27 @@ export default async function OrderDetailPage({ params }: Props) {
 
             <h3 className="text-sm font-extrabold uppercase tracking-wide mb-4">Delivery</h3>
             <div className="bg-white border border-border rounded-md p-4">
-              <span className="text-[11px] font-bold text-ink-soft uppercase tracking-wide">{order.deliveryMethod} Address</span>
-              <p className="text-sm font-bold mt-1">{order.address}</p>
+              <p className="text-sm font-bold">{extras.order?.contact_name} {extras.order?.contact_phone && <a href={`tel:${extras.order.contact_phone}`} className="text-green">{extras.order.contact_phone}</a>}</p>
+              <p className="text-sm mt-1 whitespace-pre-wrap">{order.address || (order.deliveryMethod === "Pickup" ? "Customer collects." : "No address given.")}</p>
+              {extras.order?.notes && <p className="text-sm text-ink-soft mt-2 whitespace-pre-wrap">Note: {extras.order.notes}</p>}
             </div>
           </div>
 
-          <OrderStatusActions orderId={order.id} initialStatus={order.status} />
+          <div className="space-y-6">
+            <OrderStatusActions
+              orderId={order.id}
+              status={order.status}
+              allowed={can(access, "orders.edit") ? nextStatuses(order.status, order.paymentStatus) : []}
+              awaitingPayment={order.paymentStatus === "Pending Payment" && order.status !== "Cancelled"}
+            />
+            <OrderPaymentPanel
+              orderId={order.id}
+              canRecord={can(access, "orders.record_payment") && order.status === "Pending" && order.paymentStatus === "Pending Payment"}
+              canRefund={can(access, "orders.refund") && order.paymentStatus === "Paid"}
+              payments={extras.payments.map((p) => ({ id: p.id, text: `${formatMoney(p.amount_minor)}, ${p.channel ?? p.provider}, ${p.status.toLowerCase()}`, reference: p.reference, note: p.note }))}
+              events={extras.events.map((e) => ({ id: e.id, event: e.event, note: e.note, at: new Date(e.created_at).toLocaleString("en-GB", { timeZone: "Africa/Accra" }) }))}
+            />
+          </div>
         </div>
       </div>
     </>

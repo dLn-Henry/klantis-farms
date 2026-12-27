@@ -20,6 +20,7 @@ export type Order = {
   address: string;
   paymentStatus: PaymentStatus;
   status: OrderStatus;
+  needsAttention?: boolean;
 };
 
 export const orders: Order[] = [

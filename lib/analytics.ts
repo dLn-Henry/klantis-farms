@@ -43,7 +43,7 @@ export async function getSalesByProduct() {
   const orders = await getAllOrders();
   const totals: Record<string, number> = {};
   for (const order of orders) {
-    if (order.status === "Cancelled") continue;
+    if (order.paymentStatus !== "Paid") continue;      // unpaid and refunded orders are not sales
     for (const item of order.items) {
       totals[item.name] = (totals[item.name] ?? 0) + item.quantity * item.unitPrice;
     }
@@ -62,5 +62,5 @@ export async function getOrdersByStatus() {
 
 export async function getTotalOrderRevenue() {
   const orders = await getAllOrders();
-  return orders.filter((o) => o.status !== "Cancelled").reduce((sum, o) => sum + orderTotal(o), 0);
+  return orders.filter((o) => o.paymentStatus === "Paid").reduce((sum, o) => sum + orderTotal(o), 0);
 }
