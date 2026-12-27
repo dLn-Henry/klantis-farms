@@ -3,8 +3,9 @@
 import { useState } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { Search, User, ShoppingCart, Menu, Facebook, Instagram, ChevronDown } from "lucide-react";
+import { Search, User, Menu, Facebook, Instagram, ChevronDown } from "lucide-react";
 import { BrandMark } from "@/components/layout/BrandMark";
+import { CartLink } from "@/components/shop/CartLink";
 import type { SiteContent } from "@/lib/site-settings";
 
 const NAV_LINKS = [
@@ -27,7 +28,7 @@ export function SiteHeader({ site, categories }: { site: HeaderSite; categories:
   const pathname = usePathname();
 
   return (
-    <header>
+    <header className="print:hidden">
       {/* Top bar */}
       <div className="bg-forest text-[#DCEBE0]">
         <div className="max-w-[1280px] mx-auto px-10 h-[38px] flex items-center justify-between text-xs">
@@ -131,10 +132,7 @@ export function SiteHeader({ site, categories }: { site: HeaderSite; categories:
             <Link href="/account" className="w-10 h-10 rounded-full flex items-center justify-center hover:bg-mist" aria-label="My account">
               <User size={19} />
             </Link>
-            <Link href="/cart" className="relative w-10 h-10 rounded-full flex items-center justify-center hover:bg-mist" aria-label="Cart">
-              <ShoppingCart size={19} />
-              <span className="absolute top-0 right-0 w-4 h-4 rounded-full bg-gold text-forest text-[9.5px] font-extrabold flex items-center justify-center">2</span>
-            </Link>
+            <CartLink />
             <button
               className="lg:hidden w-10 h-10 rounded-lg flex items-center justify-center"
               aria-label="Open menu"

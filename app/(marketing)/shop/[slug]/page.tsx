@@ -5,6 +5,8 @@ import { MessageCircle } from "lucide-react";
 import { PageIntro } from "@/components/marketing/PageIntro";
 import { PhotoSlot } from "@/components/ui/PhotoSlot";
 import { getPublicProduct } from "@/lib/data/repositories/public-catalog";
+import { AddToCartButton } from "@/components/shop/AddToCartButton";
+import { isCheckoutReady } from "@/lib/paystack";
 import { STOCK_TONE, formatPrice, stockText } from "@/lib/products";
 
 type Props = { params: { slug: string } };
@@ -71,11 +73,15 @@ export default async function ProductPage({ params }: Props) {
 
             {p.description && <p className="text-[15px] leading-relaxed text-ink-soft mt-6 whitespace-pre-wrap">{p.description}</p>}
 
-            <div className="mt-8 border border-border rounded-md p-5 bg-surface">
-              <p className="text-sm font-extrabold flex items-center gap-2"><MessageCircle size={16} className="stroke-green" /> Online ordering is opening soon</p>
-              <p className="text-sm text-ink-soft mt-1.5">Until then, tell us what you&apos;d like and we&apos;ll confirm availability and arrange pickup or delivery.</p>
-              <Link href="/contact" className="btn-solid mt-4 inline-flex">Ask about this product</Link>
-            </div>
+            {isCheckoutReady() && !p.priceOnRequest ? (
+              p.stock !== "Out of Stock" && <AddToCartButton productId={p.id} unit={p.unit} />
+            ) : (
+              <div className="mt-8 border border-border rounded-md p-5 bg-surface">
+                <p className="text-sm font-extrabold flex items-center gap-2"><MessageCircle size={16} className="stroke-green" /> {p.priceOnRequest ? "Ask us for a price" : "Online ordering is opening soon"}</p>
+                <p className="text-sm text-ink-soft mt-1.5">Tell us what you&apos;d like and we&apos;ll confirm availability and arrange pickup or delivery.</p>
+                <Link href="/contact" className="btn-solid mt-4 inline-flex">Ask about this product</Link>
+              </div>
+            )}
 
             <p className="mt-6 text-sm"><Link href="/shop" className="font-bold text-green">← Back to the shop</Link></p>
           </div>

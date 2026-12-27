@@ -27,6 +27,11 @@ export function isPaymentsConfigured(): boolean {
   return !!process.env.PAYSTACK_SECRET_KEY && !!process.env.SUPABASE_SERVICE_ROLE_KEY;
 }
 
+/** Online ordering is only offered when a payment can be started AND the customer can be sent back. */
+export function isCheckoutReady(): boolean {
+  return isPaymentsConfigured() && /^https?:\/\//.test(process.env.NEXT_PUBLIC_SITE_URL ?? "");
+}
+
 export async function initializeTransaction(
   p: { email: string; amountMinor: number; reference: string; callbackUrl: string; currency?: string },
   deps: Deps = {},
