@@ -33,9 +33,9 @@ export function CheckoutForm({ options, defaultName, defaultPhone }: { options: 
     try {
       const r = await placeOrderAndStartPayment(form, view.lines.map((l) => ({ productId: l.productId, quantity: l.quantity })));
       if (!r.success) { setError(r.error); setBusy(false); return; }
+      clear();
       if (r.url) window.location.assign(r.url);
       else router.push(`/account/orders/${r.orderId}?payment=not_started`);
-      clear();
     } catch {
       setError("Something went wrong. Check My orders before trying again, so you don't order twice.");
       setBusy(false);

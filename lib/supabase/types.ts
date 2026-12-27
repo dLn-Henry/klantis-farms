@@ -38,7 +38,7 @@ export type Database = {
         Row: {
           id: string; organization_id: string; name: string; slug: string; farm_code: string;
           farm_type: string | null; location_name: string | null; address: string | null;
-          latitude: number | null; longitude: number | null; status: string;
+          latitude: number | null; longitude: number | null; status: string; order_counter: number;
           created_at: string; updated_at: string;
         };
         Insert: Partial<Database["public"]["Tables"]["farms"]["Row"]>;
@@ -405,6 +405,8 @@ export type Database = {
           id: string; farm_id: string; order_number: string; customer_id: string; order_date: string;
           delivery_method: string; delivery_fee: number; address: string | null; payment_status: string;
           status: string; created_at: string; updated_at: string;
+          subtotal: number; total: number; currency: string; contact_name: string | null; contact_phone: string | null;
+          notes: string | null; needs_attention: string | null; paid_at: string | null;
         };
         Insert: Partial<Database["public"]["Tables"]["orders"]["Row"]>;
         Update: Partial<Database["public"]["Tables"]["orders"]["Row"]>;
@@ -413,7 +415,7 @@ export type Database = {
       order_items: {
         Row: {
           id: string; order_id: string; product_id: string | null; product_name_snapshot: string;
-          quantity: number; unit_price: number; created_at: string;
+          quantity: number; unit_price: number; unit: string | null; created_at: string;
         };
         Insert: Partial<Database["public"]["Tables"]["order_items"]["Row"]>;
         Update: Partial<Database["public"]["Tables"]["order_items"]["Row"]>;

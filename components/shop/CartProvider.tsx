@@ -48,7 +48,11 @@ export function CartProvider({ children }: { children: React.ReactNode }) {
     add: (id, qty) => change((c) => addToCart(c, id, qty)),
     set: (id, qty) => change((c) => setQuantity(c, id, qty)),
     remove: (id) => change((c) => removeFromCart(c, id)),
-    clear: () => change(() => []),
+    // Written straight away: this is called just before leaving for the payment page.
+    clear: () => {
+      try { window.localStorage.removeItem(KEY); } catch { /* nothing stored */ }
+      setItems([]);
+    },
   }), [items, ready, change]);
 
   return <Context.Provider value={value}>{children}</Context.Provider>;

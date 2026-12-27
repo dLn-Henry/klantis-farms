@@ -1,0 +1,121 @@
+import type { Metadata } from "next";
+import Link from "next/link";
+import { notFound } from "next/navigation";
+import { StatusBadge } from "@/components/ui/StatusBadge";
+import { OrderActions } from "@/components/shop/OrderActions";
+import { PrintButton } from "@/components/shop/PrintButton";
+import { createClient } from "@/lib/supabase/server";
+import { isCheckoutReady } from "@/lib/paystack";
+import { getSiteContent } from "@/lib/site-settings";
+import { formatMoney, toMinor, trackingSteps } from "@/lib/commerce";
+
+export const metadata: Metadata = { title: "Order" };
+export const dynamic = "force-dynamic";
+
+type MyOrder = {
+  id: string; order_number: string; order_date: string; status: string; payment_status: string; delivery_method: string;
+  address: string | null; delivery_fee: number; subtotal: number; total: number; contact_name: string | null; contact_phone: string | null;
+  notes: string | null; paid_at: string | null;
+  items: { name: string; unit: string | null; quantity: number; unit_price: number; line_total: number }[];
+  payment: { reference: string; channel: string | null; paid_at: string | null; provider: string } | null;
+  reservation_expires_at: string | null;
+};
+
+// What Paystack said when the customer came back. The order's own status below is what counts.
+const BANNERS: Record<string, string> = {
+  confirmed: "Payment received. Thank you.",
+  already_confirmed: "Payment received. Thank you.",
+  pending: "Your payment is still being processed. Refresh in a minute, and don't pay again yet.",
+  failed: "The payment didn't go through. You can try again.",
+  mismatch: "We received a payment that doesn't match this order. The farm will contact you, so please don't pay again.",
+  duplicate: "We received an extra payment for this order. The farm will contact you.",
+  error: "We couldn't check your payment yet. If money left your account, don't pay again. Refresh shortly.",
+  unknown_reference: "We couldn't match that payment. If money left your account, contact us before paying again.",
+  not_started: "Your order is saved, but the payment page didn't open. Use Pay now below.",
+};
+// After these, offering "Pay now" risks charging the customer twice.
+const HOLD_PAYMENT = ["pending", "mismatch", "duplicate", "error", "unknown_reference"];
+
+const time = (iso: string) => new Date(iso).toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit", timeZone: "Africa/Accra" });
+const money = (n: number) => formatMoney(toMinor(n));
+
+export default async function MyOrderPage({ params, searchParams }: { params: { id: string }; searchParams: { payment?: string } }) {
+  if (!/^[0-9a-f-]{36}$/i.test(params.id)) notFound();
+  const [{ data }, site] = await Promise.all([createClient().rpc("get_my_order", { p_order: params.id }), getSiteContent()]);
+  if (!data) notFound();
+  const o = data as unknown as MyOrder;
+
+  const unpaid = o.status === "Pending" && o.payment_status === "Pending Payment";
+  const banner = searchParams.payment ? BANNERS[searchParams.payment] : undefined;
+  // Once paid, an old "not received" banner in the address bar would be wrong.
+  const showBanner = banner && (unpaid || ["confirmed", "already_confirmed", "duplicate"].includes(searchParams.payment!));
+  const canPay = isCheckoutReady() && !HOLD_PAYMENT.includes(searchParams.payment ?? "");
+
+  return (
+    <section className="space-y-5">
+      <Link href="/account/orders" className="text-xs font-bold text-green print:hidden">← All orders</Link>
+      {showBanner && <p role="status" className="bg-mist border border-border rounded-md px-4 py-3 text-sm font-semibold print:hidden">{banner}</p>}
+
+      <div className="bg-white border border-border rounded-md p-6 print:border-0 print:p-0">
+        <header className="flex flex-wrap justify-between gap-3 mb-5">
+          <div>
+            <p className="hidden print:block font-extrabold">{site.name}</p>
+            <h2 className="text-lg font-extrabold">{o.payment_status === "Paid" ? "Receipt" : "Order"} {o.order_number}</h2>
+            <p className="text-xs text-ink-soft">{new Date(o.order_date).toLocaleDateString("en-GB")} · {o.delivery_method}</p>
+          </div>
+          <div className="flex items-start gap-2"><StatusBadge status={o.payment_status} /><StatusBadge status={o.status} /></div>
+        </header>
+
+        <ol className="flex flex-wrap gap-x-5 gap-y-2 mb-6 print:hidden">
+          {trackingSteps(o).map((s) => (
+            <li key={s.key} aria-current={s.current ? "step" : undefined}
+              className={`text-xs font-bold pb-1 border-b-2 ${s.done ? "text-green border-green" : s.current ? "text-ink border-gold" : "text-ink-soft border-border"}`}>
+              {s.done ? "✓ " : ""}{s.label}
+            </li>
+          ))}
+        </ol>
+
+        <ul className="text-sm divide-y divide-border border-y border-border">
+          {o.items.map((i, k) => (
+            <li key={k} className="py-2.5 flex justify-between gap-4">
+              <span>{i.name}<span className="block text-xs text-ink-soft">{Number(i.quantity)} {i.unit ?? ""} at {money(i.unit_price)}</span></span>
+              <span className="font-semibold">{money(i.line_total)}</span>
+            </li>
+          ))}
+        </ul>
+        <div className="text-sm space-y-1 mt-3">
+          <p className="flex justify-between"><span>Subtotal</span><span>{money(o.subtotal)}</span></p>
+          <p className="flex justify-between"><span>Delivery</span><span>{money(o.delivery_fee)}</span></p>
+          <p className="flex justify-between font-extrabold text-base"><span>Total</span><span>{money(o.total)}</span></p>
+        </div>
+
+        <div className="text-sm mt-5 grid sm:grid-cols-2 gap-4">
+          <div>
+            <h3 className="text-xs font-bold text-ink-soft">Contact</h3>
+            <p>{o.contact_name}<br />{o.contact_phone}</p>
+            {o.address && <p className="mt-1 whitespace-pre-wrap">{o.address}</p>}
+            {o.notes && <p className="mt-1 text-ink-soft whitespace-pre-wrap">{o.notes}</p>}
+          </div>
+          {o.payment && (
+            <div>
+              <h3 className="text-xs font-bold text-ink-soft">Payment</h3>
+              <p>{o.payment.channel?.replace(/_/g, " ") ?? o.payment.provider}{o.payment.paid_at && `, ${new Date(o.payment.paid_at).toLocaleDateString("en-GB")}`}</p>
+              <p className="text-xs text-ink-soft break-all">Reference {o.payment.reference}</p>
+              {o.payment_status === "Refunded" && <p className="font-semibold mt-1">This payment was refunded.</p>}
+            </div>
+          )}
+        </div>
+      </div>
+
+      {unpaid && (
+        <>
+          <p className="text-sm text-ink-soft print:hidden">
+            {o.reservation_expires_at ? `Your items are held until ${time(o.reservation_expires_at)}.` : "The 30-minute hold on your items has ended. You can still pay if they're in stock."} Unpaid orders are cancelled after 24 hours.
+          </p>
+          <OrderActions orderId={o.id} canPay={canPay} />
+        </>
+      )}
+      {o.payment_status === "Paid" && <PrintButton />}
+    </section>
+  );
+}
