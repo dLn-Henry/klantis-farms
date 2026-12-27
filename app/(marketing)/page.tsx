@@ -1,7 +1,7 @@
 import Link from "next/link";
 import {
-  ShieldCheck, Leaf, Truck, Lock, ArrowRight,
-  PlayCircle, AlertTriangle, Beef, Wheat,
+  ShieldCheck, Leaf, Truck, ArrowRight,
+  Beef,
 } from "lucide-react";
 import { Button } from "@/components/ui/Button";
 import { PhotoSlot } from "@/components/ui/PhotoSlot";
@@ -14,23 +14,12 @@ const TRUST_ITEMS = [
   { icon: Leaf, label: "100% Natural" },
   { icon: ShieldCheck, label: "Sustainably Grown" },
   { icon: Truck, label: "Fast & Reliable Delivery" },
-  { icon: Lock, label: "Secure Payments" },
 ];
 
 const WHY_ITEMS = [
   { title: "Premium Quality", body: "Carefully raised and graded produce." },
   { title: "Sustainable Farming", body: "Practices that protect our soil and herd." },
   { title: "Farm to Doorstep", body: "Delivered fresh, quickly and safely." },
-  { title: "Full Traceability", body: "Every batch traced back to its source." },
-  { title: "100% Satisfaction", body: "We stand behind everything we produce." },
-];
-
-const LEDGER = [
-  { time: "07:40", title: "Morning grazing rotation completed", detail: "Herd moved to the East Pasture" },
-  { time: "09:15", title: "Mango orchard irrigation completed", detail: "Block 3" },
-  { time: "10:50", title: "Cashew harvest recorded", detail: "180kg collected and logged to inventory" },
-  { time: "13:20", title: "Herd health check completed", detail: "No issues reported" },
-  { time: "15:05", title: "Yam field weeding completed", detail: "Field B" },
 ];
 
 const STEPS = [
@@ -85,32 +74,9 @@ export default async function HomePage() {
             <div className="rounded-3xl overflow-hidden h-[420px] lg:h-[520px]">
               <PhotoSlot label="Farm photography — Eastern Region, Ghana" className="!rounded-3xl bg-gradient-to-br from-[#2C7A50] to-forest" />
             </div>
-            <div className="absolute top-6 right-6 w-[104px] h-[104px] rounded-full bg-white shadow-xl flex flex-col items-center justify-center text-center p-2.5">
-              <b className="text-[19px] text-green font-extrabold leading-none">100%</b>
-              <span className="text-[8.5px] font-bold text-ink-soft uppercase tracking-wide mt-1.5 leading-tight">
-                Farm Fresh Guaranteed
-              </span>
-            </div>
           </div>
         </div>
       </section>
-
-      {/* FARM AT A GLANCE */}
-      <div className="bg-white border-b border-border">
-        <div className="max-w-[1280px] mx-auto px-10 grid grid-cols-2 md:grid-cols-4 gap-y-5 py-7">
-          {[
-            ["10+", "Years Farming"],
-            ["50+", "Acres of Farmland"],
-            ["5", "Core Produce Lines"],
-            ["100%", "Farm Direct"],
-          ].map(([num, label], i) => (
-            <div key={label} className={`text-center ${i > 0 ? "md:border-l md:border-border" : ""}`}>
-              <b className="block text-2xl font-extrabold text-green">{num}</b>
-              <span className="text-xs font-semibold text-ink-soft">{label}</span>
-            </div>
-          ))}
-        </div>
-      </div>
 
       {/* WHAT WE PRODUCE (only categories that really have something for sale) */}
       {categories.length > 0 && (
@@ -168,21 +134,20 @@ export default async function HomePage() {
 
       {/* FARM MANAGEMENT PREVIEW */}
       <section className="bg-forest py-16">
-        <div className="max-w-[1280px] mx-auto px-10 grid lg:grid-cols-2 gap-14 items-center">
-          <div>
+        <div className="max-w-[1280px] mx-auto px-10">
+          <div className="max-w-2xl">
             <span className="eyebrow !text-gold">More Than a Storefront</span>
             <h2 className="text-3xl font-extrabold tracking-tight text-white">
               Built on a Real Farm Management System
             </h2>
             <p className="mt-4 text-[#B9CBC0] text-[15px] leading-relaxed max-w-md">
               Klantis Farms isn&apos;t just a place to buy produce. Behind every listing is a working
-              farm-operations system tracking the herd, the fields and the harvest — which is what
-              makes our traceability real instead of a marketing claim.
+              farm-operations system for recording the herd, the fields and the harvest.
             </p>
             <ul className="mt-6 space-y-3">
               {[
-                "Every animal, field and batch is logged",
-                "Inventory reflects real harvests, not estimates",
+                "Animals, fields and harvests are recorded",
+                "Shop availability comes from our inventory records",
                 "Built to grow into a platform other farms can join",
               ].map((item) => (
                 <li key={item} className="flex items-center gap-2.5 text-[#DCEBE0] text-[13.5px] font-semibold">
@@ -193,68 +158,13 @@ export default async function HomePage() {
             <Button href="/trust" className="mt-7">See Our Approach <ArrowRight size={15} /></Button>
           </div>
 
-          <div className="bg-white rounded-2xl overflow-hidden shadow-2xl">
-            <div className="bg-surface px-4 py-3 flex items-center gap-1.5 border-b border-border">
-              <span className="w-2.5 h-2.5 rounded-full bg-border" />
-              <span className="w-2.5 h-2.5 rounded-full bg-border" />
-              <span className="w-2.5 h-2.5 rounded-full bg-border" />
-              <small className="ml-2.5 text-[11px] text-ink-soft font-semibold">Klantis Farms — Farm Dashboard</small>
-            </div>
-            <div className="p-6">
-              <h5 className="text-[15px] font-extrabold">Good morning, Farm Manager.</h5>
-              <p className="text-xs text-ink-soft mt-0.5 mb-5">Here&apos;s what&apos;s happening across Klantis Farms today.</p>
-              <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
-                {[["1,248", "Cattle"], ["4", "Active Fields"], ["12", "Tasks Today"], ["3", "Awaiting Review"]].map(([n, l]) => (
-                  <div key={l} className="bg-mist rounded-lg p-3.5">
-                    <b className="block text-xl font-extrabold text-green">{n}</b>
-                    <span className="text-[10.5px] text-ink-soft font-semibold">{l}</span>
-                  </div>
-                ))}
-              </div>
-              <div className="mt-4 bg-[#FDF3E3] border border-[#F0DBAF] rounded-lg px-3.5 py-3 flex gap-2.5 items-start">
-                <AlertTriangle size={16} className="stroke-gold flex-shrink-0 mt-0.5" />
-                <span className="text-xs font-semibold">2 veterinary reports awaiting review · Feed stock in Warehouse A is running low</span>
-              </div>
-            </div>
-          </div>
-        </div>
-      </section>
-
-      {/* FROM THE FARM, TODAY */}
-      <section className="bg-surface py-16">
-        <div className="max-w-[1280px] mx-auto px-10">
-          <div className="flex items-center gap-2.5 mb-1">
-            <span className="w-2 h-2 rounded-full bg-green relative">
-              <span className="absolute inset-[-4px] rounded-full border border-green opacity-50 animate-ping" />
-            </span>
-            <span className="eyebrow !mb-0">From the Farm</span>
-          </div>
-          <h2 className="text-3xl font-extrabold tracking-tight mb-7">A Day on Klantis Farms</h2>
-          <div className="border border-border rounded-md overflow-hidden">
-            {LEDGER.map((row, i) => (
-              <div key={row.time} className={`flex items-center gap-4.5 px-5 py-4.5 border-b border-border last:border-b-0 ${i % 2 ? "bg-white" : "bg-mist-light"}`}>
-                <span className="text-[12.5px] font-extrabold text-green w-14 flex-shrink-0">{row.time}</span>
-                <span className="w-8.5 h-8.5 w-[34px] h-[34px] rounded-lg bg-mist flex items-center justify-center flex-shrink-0">
-                  <Wheat size={17} className="stroke-green" />
-                </span>
-                <span>
-                  <b className="block text-sm font-bold">{row.title}</b>
-                  <span className="text-xs text-ink-soft">{row.detail}</span>
-                </span>
-              </div>
-            ))}
-          </div>
-          <p className="text-xs text-ink-soft italic mt-3.5">
-            A representative look at a typical day on the farm — every record shown here mirrors
-            what&apos;s actually tracked in our farm management system.
-          </p>
         </div>
       </section>
 
       {/* TRANSPARENCY STEPS */}
       <section className="py-16">
         <div className="max-w-[1280px] mx-auto px-10">
-          <SectionHeading eyebrow="Know Your Food" title="From Seed to Your Door" description="Every product sold on Klantis Farms follows the same traceable path." center />
+          <SectionHeading eyebrow="Know Your Food" title="From Seed to Your Door" description="The path our produce takes from the field to you." center />
           <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-y-8 mt-5 relative">
             {STEPS.map((s) => (
               <div key={s.n} className="text-center px-2">
@@ -285,7 +195,7 @@ export default async function HomePage() {
       <section className="bg-surface py-16">
         <div className="max-w-[1280px] mx-auto px-10">
           <SectionHeading eyebrow="Why Klantis Farms" title="Why Choose Klantis Farms?" description="We're committed to responsible production and a direct line between our farm and your table." center />
-          <div className="grid grid-cols-2 lg:grid-cols-5 gap-8 mt-4">
+          <div className="grid sm:grid-cols-3 gap-8 mt-4">
             {WHY_ITEMS.map((item) => (
               <div key={item.title} className="text-center">
                 <div className="w-[52px] h-[52px] rounded-full bg-white border-2 border-green flex items-center justify-center mx-auto mb-4">
@@ -302,12 +212,7 @@ export default async function HomePage() {
       {/* FARM STORY */}
       <section className="py-16">
         <div className="max-w-[1280px] mx-auto px-10 grid lg:grid-cols-2 gap-14 items-center">
-          <div className="relative rounded-2xl overflow-hidden h-[400px] bg-gradient-to-br from-[#2C7A50] to-forest flex items-center justify-center">
-            <div className="w-[74px] h-[74px] rounded-full bg-white/95 flex items-center justify-center shadow-xl">
-              <PlayCircle size={30} className="fill-green stroke-green ml-0.5" />
-            </div>
-            <span className="absolute bottom-5 left-5 text-white font-bold text-sm">Take a tour of our farm</span>
-          </div>
+          <PhotoSlot label="Farm photography: our farm" className="h-[400px]" />
           <div>
             <span className="eyebrow">Our Story</span>
             <h2 className="text-3xl font-extrabold tracking-tight">Our Farm. Our Passion.</h2>
@@ -316,16 +221,6 @@ export default async function HomePage() {
               cultivating mangoes, cashew, yam and maize with practices that respect the land we
               depend on.
             </p>
-            <div className="grid grid-cols-2 gap-4.5 mt-8">
-              {[
-                ["1", "Working Farm, Fully Traceable"],
-                ["6", "Steps, Seed to Door"],
-                ["4.8/5", "Customer Rating"],
-                ["24–48h", "Typical Delivery Window"],
-              ].map(([n, l]) => (
-                <div key={l}><b className="block text-2xl font-extrabold text-green">{n}</b><span className="text-[11.5px] text-ink-soft font-semibold">{l}</span></div>
-              ))}
-            </div>
             <Button href="/about" className="mt-8">Learn More About Us <ArrowRight size={15} /></Button>
           </div>
         </div>
