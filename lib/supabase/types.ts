@@ -38,7 +38,7 @@ export type Database = {
         Row: {
           id: string; organization_id: string; name: string; slug: string; farm_code: string;
           farm_type: string | null; location_name: string | null; address: string | null;
-          latitude: number | null; longitude: number | null; status: string;
+          latitude: number | null; longitude: number | null; status: string; order_counter: number;
           created_at: string; updated_at: string;
         };
         Insert: Partial<Database["public"]["Tables"]["farms"]["Row"]>;
@@ -363,6 +363,22 @@ export type Database = {
         Update: Partial<Database["public"]["Tables"]["products"]["Row"]>;
         Relationships: [];
       };
+      payments: {
+        Row: {
+          id: string; farm_id: string; order_id: string; reference: string; provider: string; amount_minor: number; currency: string;
+          status: string; channel: string | null; paid_at: string | null; note: string | null; recorded_by: string | null;
+          provider_payload: unknown; created_at: string; updated_at: string;
+        };
+        Insert: Partial<Database["public"]["Tables"]["payments"]["Row"]>;
+        Update: Partial<Database["public"]["Tables"]["payments"]["Row"]>;
+        Relationships: [];
+      };
+      order_events: {
+        Row: { id: string; seq: number; farm_id: string; order_id: string; event: string; actor_id: string | null; note: string | null; created_at: string };
+        Insert: Partial<Database["public"]["Tables"]["order_events"]["Row"]>;
+        Update: Partial<Database["public"]["Tables"]["order_events"]["Row"]>;
+        Relationships: [];
+      };
       product_inventory_sources: {
         Row: { id: string; farm_id: string; product_id: string; inventory_item_id: string; units_per_product: number; created_at: string };
         Insert: Partial<Database["public"]["Tables"]["product_inventory_sources"]["Row"]>;
@@ -389,6 +405,8 @@ export type Database = {
           id: string; farm_id: string; order_number: string; customer_id: string; order_date: string;
           delivery_method: string; delivery_fee: number; address: string | null; payment_status: string;
           status: string; created_at: string; updated_at: string;
+          subtotal: number; total: number; currency: string; contact_name: string | null; contact_phone: string | null;
+          notes: string | null; needs_attention: string | null; paid_at: string | null;
         };
         Insert: Partial<Database["public"]["Tables"]["orders"]["Row"]>;
         Update: Partial<Database["public"]["Tables"]["orders"]["Row"]>;
@@ -397,7 +415,7 @@ export type Database = {
       order_items: {
         Row: {
           id: string; order_id: string; product_id: string | null; product_name_snapshot: string;
-          quantity: number; unit_price: number; created_at: string;
+          quantity: number; unit_price: number; unit: string | null; created_at: string;
         };
         Insert: Partial<Database["public"]["Tables"]["order_items"]["Row"]>;
         Update: Partial<Database["public"]["Tables"]["order_items"]["Row"]>;
@@ -500,6 +518,16 @@ export type Database = {
         Args: { p_farm_id: string; p_prefix: string };
         Returns: string;
       };
+      place_order: { Args: { p_items: unknown; p_method: string; p_name: string; p_phone: string; p_address: string | null; p_notes: string | null }; Returns: unknown };
+      begin_payment: { Args: { p_order: string }; Returns: unknown };
+      confirm_payment: { Args: { p_reference: string; p_amount_minor: number; p_currency: string; p_channel: string; p_payload: unknown }; Returns: string };
+      fail_payment: { Args: { p_reference: string; p_payload: unknown }; Returns: undefined };
+      record_manual_payment: { Args: { p_order: string; p_method: string; p_note: string }; Returns: undefined };
+      record_refund: { Args: { p_order: string; p_reason: string; p_restock: boolean }; Returns: undefined };
+      cancel_my_order: { Args: { p_order: string }; Returns: undefined };
+      get_my_order: { Args: { p_order: string }; Returns: unknown };
+      get_checkout_options: { Args: Record<string, never>; Returns: unknown };
+      expire_stale_orders: { Args: Record<string, never>; Returns: undefined };
       get_public_products: {
         Args: { p_category?: string | null; p_slug?: string | null };
         Returns: {

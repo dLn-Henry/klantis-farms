@@ -22,7 +22,7 @@ export default async function MyOrdersPage() {
             <article key={o.id} className="bg-white border border-border rounded-md p-5">
               <header className="flex flex-wrap items-center justify-between gap-3 mb-3">
                 <div>
-                  <h3 className="text-sm font-extrabold">{o.orderNumber}</h3>
+                  <h3 className="text-sm font-extrabold"><Link href={`/account/orders/${o.id}`} className="text-green underline">{o.orderNumber}</Link></h3>
                   <p className="text-xs text-ink-soft">{new Date(o.date).toLocaleDateString("en-GB")} · {o.deliveryMethod}</p>
                 </div>
                 <div className="flex items-center gap-2"><StatusBadge status={o.paymentStatus} /><StatusBadge status={o.status} /></div>

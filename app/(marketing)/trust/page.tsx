@@ -11,9 +11,9 @@ export const metadata: Metadata = {
 const PILLARS = [
   {
     icon: ScanLine,
-    title: "Full Traceability",
+    title: "Traceability",
     body: (
-      <>Every batch we sell can be traced back to the field, herd or harvest it came from — see our{" "}
+      <>Batch-by-batch tracing isn&apos;t live yet. For how produce moves from the farm to you, see our{" "}
         <Link href="/transparency" className="link-arrow inline-flex">Transparency page</Link>.</>
     ),
   },

@@ -22,7 +22,7 @@ npm run dev                        # http://localhost:3000
 ```
 
 Then follow `SUPABASE_SETUP.md` to apply **all** migrations
-(`supabase/migrations/0001` ... `0028`, in order) and verify with
+(`supabase/migrations/0001` ... `0029`, in order) and verify with
 `supabase/verify_schema.sql`.
 
 ## What's here
@@ -34,8 +34,8 @@ Then follow `SUPABASE_SETUP.md` to apply **all** migrations
 - **Auth** (`app/(auth)`).
 - **Dashboard** (`app/dashboard`): livestock, crops, fields, harvests,
   inventory ledger, veterinary reports with approval, tasks, finance,
-  suppliers, equipment, customers, orders, blog, team, audit log. Products
-  and Settings are not yet real (see `ROADMAP.md`).
+  suppliers, equipment, customers, products, orders, settings, blog, team,
+  audit log.
 
 ## Design system
 
@@ -52,12 +52,13 @@ Real photos don't exist yet; image slots use `<PhotoSlot />`
 ## Tests
 
 ```bash
-./supabase/tests/run.sh                      # database rules, scratch local Postgres (778 cases)
+./supabase/tests/run.sh                      # database rules, scratch local Postgres (910 cases)
 npx tsx tests/markdown-safety.test.mts       # blog renderer vs hostile input
 npx tsx tests/images.test.mts                # image URL rules
 npx tsx tests/site-settings.test.mts         # settings -> public site logic
 npx tsx tests/navigation.test.mts            # nav vs real pages, permissions and roles
 npx tsx tests/calendar.test.mts              # month grid / date logic
+for t in tests/*.test.mts; do npx tsx $t; done   # every unit suite
 ```
 
 ## Verify before you push

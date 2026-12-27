@@ -24,7 +24,7 @@ export default async function AccountLayout({ children }: { children: React.Reac
 
   return (
     <div className="bg-surface min-h-[70vh]">
-      <div className="bg-white border-b border-border">
+      <div className="bg-white border-b border-border print:hidden">
         <div className="max-w-[1100px] mx-auto px-6 lg:px-10 py-7 flex flex-wrap items-center justify-between gap-4">
           <div>
             <p className="text-xs font-bold uppercase tracking-wide text-ink-soft">My account</p>
@@ -36,8 +36,8 @@ export default async function AccountLayout({ children }: { children: React.Reac
           </div>
         </div>
       </div>
-      <div className="max-w-[1100px] mx-auto px-6 lg:px-10 py-8 grid lg:grid-cols-[240px_1fr] gap-7 items-start">
-        <AccountNav />
+      <div className="max-w-[1100px] mx-auto px-6 lg:px-10 py-8 grid lg:grid-cols-[240px_1fr] gap-7 items-start print:block print:py-0">
+        <div className="print:hidden"><AccountNav /></div>
         <div className="min-w-0">{children}</div>
       </div>
     </div>

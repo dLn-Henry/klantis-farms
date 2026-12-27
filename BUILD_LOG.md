@@ -466,15 +466,30 @@ This caught real bugs that reading the SQL did not: a column-level REVOKE that s
 
 Note: this sandbox's Postgres install and the cloned repo do not persist between some tool calls (seen it reset mid-session at least once). Commit and push promptly once something is verified — don't leave multi-step work sitting uncommitted while testing continues.
 
+## Phase 3: commerce (migration 0029)
+
+- The database is the authority. The browser cart holds only product ids and quantities
+  (`lib/cart.ts`); `place_order()` sets prices, names, units and the delivery fee and
+  holds stock for 30 minutes; `begin_payment()` creates the reference.
+- Only `service_role` can call `confirm_payment()` / `fail_payment()`. The webhook and the
+  return page both ask Paystack about the reference; nothing from the browser or webhook body
+  is trusted for amounts. `lib/payments.ts` is the only user of the service-role key.
+- Checkout is offered only when `isCheckoutReady()` (Paystack key, service-role key and site
+  URL), so no order can be created that nobody can pay.
+- `lib/commerce.ts` imports `node:crypto`: client components import `lib/cart.ts` instead.
+- Sales figures count Paid orders only.
+- Homepage: invented statistics, the pretend dashboard and diary, the rating and unbacked
+  claims were removed.
+- Not built: order emails, automatic Paystack refunds, customer notifications. Not yet run
+  against a real Supabase project or real Paystack; screens not browser-tested.
+
 ## Status: real vs mock
 
 **Real (Supabase, RLS-backed, tested)**: posts (blog), animals, audit-log, crop-cycles, customers, equipment, fields, finance, harvests, inventory, orders, suppliers, tasks, users (team), vet-reports.
 
-**Still mock**: `products.ts`. (Settings is also unconverted — it's a form with no backend, honest about it in the UI.)
+**Real since Phases 2 and 3**: products, public shop, cart, checkout, orders, payments, shop and site settings.
 
-**Write paths that exist**: Add Animal, Record Harvest, Log Movement (inventory), Submit + Review Veterinary Report, Create + Update Task status, Add Team Member / Change Role / Suspend-Reactivate (owner only), Create Crop Cycle, Create + Edit Blog Post (publish/schedule gated to Owner/Manager), Add Expense, Add Income, Add Supplier, Add Equipment, Log Maintenance, Update Order (fulfillment) Status.
-
-**Doesn't exist in any form**: checkout / order creation. Products and the public marketplace are still mock data end to end. Converting Products needs the `product_inventory_sources` linkage (spec: a product's availability should derive from inventory, not be typed in separately) done as part of the conversion, not after — flagged here so it isn't done the easy-but-wrong way.
+**Still unverified or invented copy**: farm size figures on `/farm`, "100% Natural & Chemical Free" on the homepage, Privacy and Terms placeholders.
 
 **Known limits of team management (decisions, not oversights):**
 - "Add Team Member" requires the person to have already registered; it does not email an invite or create accounts. That would need the Supabase service-role key in application code, which bypasses all RLS if misused or leaked — a decision for the owner of this project, not something to add quietly.

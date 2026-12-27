@@ -38,7 +38,7 @@ export default async function OrdersPage() {
             <tbody>
               {orders.map((o) => (
                 <tr key={o.id} className="border-b border-border last:border-b-0 hover:bg-surface">
-                  <td className="px-5 py-3.5 font-bold">{o.orderNumber}</td>
+                  <td className="px-5 py-3.5 font-bold">{o.orderNumber}{o.needsAttention && <span className="block text-[11px] text-[#C62828]">Needs attention</span>}</td>
                   <td className="px-5 py-3.5 text-ink-soft">{o.customerName}</td>
                   <td className="px-5 py-3.5 text-ink-soft">{o.date}</td>
                   <td className="px-5 py-3.5 text-ink-soft">{o.items.length}</td>

@@ -5,6 +5,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { Mail, Lock, Eye, EyeOff, ArrowRight, Loader2, AlertCircle } from "lucide-react";
 import { createClient } from "@/lib/supabase/client";
+import { safeNextPath } from "@/lib/redirects";
 
 export function LoginForm() {
   const router = useRouter();
@@ -28,7 +29,8 @@ export function LoginForm() {
       return;
     }
 
-    router.push("/dashboard");
+    // Back to where they were (e.g. checkout), but only ever on this site.
+    router.push(safeNextPath(new URLSearchParams(window.location.search).get("next"), "/dashboard")!);
     router.refresh(); // re-renders Server Components with the new session
   }
 

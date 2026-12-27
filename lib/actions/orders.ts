@@ -2,6 +2,7 @@
 
 import { revalidatePath } from "next/cache";
 import { createClient } from "@/lib/supabase/server";
+import { friendlyDbError } from "@/lib/actions/errors";
 
 export type OrderStatus =
   | "Pending"
@@ -15,13 +16,9 @@ export type UpdateOrderStatusResult =
   | { success: true }
   | { success: false; error: string };
 
-// Updates order.status (fulfillment progression) only -- never
-// payment_status. Payment confirmation is deliberately not something this
-// action can do: the database grants only allow status/delivery_method/
-// delivery_fee to authenticated users (migration 0008), so a client role
-// physically cannot set payment_status even if this action tried to. Real
-// payment confirmation happens server-side via a payment-provider webhook
-// running as service_role, once that integration exists.
+// Updates order.status only, never payment_status (no client role can write it).
+// Payments are confirmed by Paystack on the server, or recorded through the
+// permission-checked database functions below (migration 0029).
 export async function updateOrderStatus(
   orderId: string,
   status: OrderStatus
@@ -36,17 +33,41 @@ export async function updateOrderStatus(
     return { success: false, error: "You need to be signed in to update an order." };
   }
 
-  const { error } = await supabase
+  const { data, error } = await supabase
     .from("orders")
     .update({ status })
-    .eq("id", orderId);
+    .eq("id", orderId)
+    .select("id");
 
   if (error) {
-    return { success: false, error: error.message };
+    return { success: false, error: friendlyDbError(error) };
+  }
+  // Row-level security hides the row instead of erroring: nothing updated is a refusal.
+  if (!data?.length) {
+    return { success: false, error: "You don't have permission to change this order." };
   }
 
   revalidatePath(`/dashboard/orders/${orderId}`);
   revalidatePath("/dashboard/orders");
 
+  return { success: true };
+}
+
+function refresh(orderId: string) {
+  revalidatePath(`/dashboard/orders/${orderId}`);
+  revalidatePath("/dashboard/orders");
+}
+
+export async function recordManualPayment(orderId: string, method: string, note: string): Promise<UpdateOrderStatusResult> {
+  const { error } = await createClient().rpc("record_manual_payment", { p_order: orderId, p_method: method, p_note: note });
+  if (error) return { success: false, error: friendlyDbError(error) };
+  refresh(orderId);
+  return { success: true };
+}
+
+export async function recordRefund(orderId: string, reason: string, restock: boolean): Promise<UpdateOrderStatusResult> {
+  const { error } = await createClient().rpc("record_refund", { p_order: orderId, p_reason: reason, p_restock: restock });
+  if (error) return { success: false, error: friendlyDbError(error) };
+  refresh(orderId);
   return { success: true };
 }

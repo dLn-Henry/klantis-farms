@@ -38,7 +38,8 @@ and a live test against a real Postgres all exist (see BUILD_LOG.md).
             decided in the Approval centre (0027). Leave requests, payroll and
             scheduled shifts are NOT included; they come later if wanted.
 - [x] **Phase 2 - Real products linked to inventory** (0028): products with photos, derived availability, publish guards, and the public shop / product pages / categories reading the real catalogue (no mock data, no fake ratings). Still open: harvest approval does not add stock; cart and checkout are Phase 3.
-- [ ] **Phase 3 - Commerce with Paystack.** Cart, checkout, order creation
+- [ ] **Phase 3 - Commerce with Paystack.** Built (0029); stays open until a
+      real test-mode payment works. Scope: Cart, checkout, order creation
       with stock reservation, verified idempotent webhook, pickup/delivery,
       customer account + tracking, receipts.
 - [ ] **Phase 4 - Traceability.** Production batches, public
