@@ -221,9 +221,33 @@ This phase added `@supabase/supabase-js` and `@supabase/ssr`.
 5. Log in at `/login`. `/dashboard` is now protected by real middleware —
    you won't get in without a real session.
 
+## About migration 0029 (commerce and Paystack)
+
+Run `supabase/migrations/0029_commerce.sql` after 0028, **before** deploying the Phase 3 code,
+then run `supabase/verify_schema.sql`.
+
+Add these environment variables in Vercel (and `.env.local`), then redeploy:
+
+| Name | Value |
+|---|---|
+| `PAYSTACK_SECRET_KEY` | Paystack secret key. Start with the **test** key (`sk_test_...`). |
+| `SUPABASE_SERVICE_ROLE_KEY` | Supabase service-role key. It bypasses all security rules: server only. |
+| `NEXT_PUBLIC_SITE_URL` | Your site address, e.g. `https://example.com`. |
+
+Never put `NEXT_PUBLIC_` in front of the first two. Until all three are set, the shop does
+not offer online ordering.
+
+In the Paystack dashboard:
+
+1. Set the webhook URL to `https://<your-site>/api/webhooks/paystack` (test mode has its own field).
+2. Set the currency to GHS and enable Mobile Money.
+3. Make a test order with a test card and with test Mobile Money. Check the order shows Paid,
+   stock went down, and the farm got a notification.
+
+Then set the delivery fee and pickup details under **Dashboard -> Settings -> Shop**.
+
 ## What's connected vs. still mock
 
 See **`BUILD_LOG.md` -> "Status: real vs mock"** -- it is the maintained,
-up-to-date list. In short: everything in the dashboard except Products and
-Settings is backed by Supabase with RLS; the public shop/products and
-checkout are not yet real.
+up-to-date list. In short: the dashboard, public shop, cart and checkout are backed by
+Supabase with RLS. Online payment has not yet been tested against real Paystack.
