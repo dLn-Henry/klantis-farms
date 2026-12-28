@@ -7,6 +7,7 @@ import { PrintButton } from "@/components/shop/PrintButton";
 import { createClient } from "@/lib/supabase/server";
 import { isCheckoutReady } from "@/lib/paystack";
 import { getSiteContent } from "@/lib/site-settings";
+import { etaText } from "@/lib/delivery";
 import { formatMoney, toMinor, trackingSteps } from "@/lib/commerce";
 
 export const metadata: Metadata = { title: "Order" };
@@ -41,9 +42,13 @@ const money = (n: number) => formatMoney(toMinor(n));
 
 export default async function MyOrderPage({ params, searchParams }: { params: { id: string }; searchParams: { payment?: string } }) {
   if (!/^[0-9a-f-]{36}$/i.test(params.id)) notFound();
-  const [{ data }, site] = await Promise.all([createClient().rpc("get_my_order", { p_order: params.id }), getSiteContent()]);
+  const db = createClient();
+  const [{ data }, { data: delivery }, site] = await Promise.all([
+    db.rpc("get_my_order", { p_order: params.id }), db.rpc("get_my_delivery", { p_order: params.id }), getSiteContent(),
+  ]);
   if (!data) notFound();
   const o = data as unknown as MyOrder;
+  const d = (delivery ?? null) as { station: Record<string, string> | null; eta_from: string | null; eta_to: string | null; pickup_code: string | null } | null;
 
   const unpaid = o.status === "Pending" && o.payment_status === "Pending Payment";
   const banner = searchParams.payment ? BANNERS[searchParams.payment] : undefined;
@@ -75,6 +80,19 @@ export default async function MyOrderPage({ params, searchParams }: { params: { 
           ))}
         </ol>
 
+        {d?.eta_from && d.eta_to && o.status !== "Cancelled" && o.status !== "Delivered" && (
+          <p className="text-sm font-bold mb-3">{d.station ? "Ready for collection" : "Delivery expected"}: {etaText(d.eta_from, d.eta_to)}</p>
+        )}
+        {d?.station && (
+          <div className="border border-border rounded-md bg-surface p-4 mb-5 text-sm">
+            <h3 className="text-xs font-bold text-ink-soft">Pickup station</h3>
+            <p className="font-extrabold">{d.station.name}</p>
+            <p>{d.station.address}, {d.station.city}{d.station.landmark && ` (${d.station.landmark})`}</p>
+            <p className="text-ink-soft">{d.station.opening_hours}{d.station.phone && ` · ${d.station.phone}`}</p>
+            {d.station.map_url && <a href={d.station.map_url} target="_blank" rel="noopener noreferrer" className="text-green font-bold text-xs">Open map</a>}
+            {d.pickup_code && <p className="mt-2">Collection code: <b className="text-lg tracking-widest">{d.pickup_code}</b></p>}
+          </div>
+        )}
         <ul className="text-sm divide-y divide-border border-y border-border">
           {o.items.map((i, k) => (
             <li key={k} className="py-2.5 flex justify-between gap-4">

@@ -13,6 +13,10 @@ with
 expected_tables(name) as (values
     ('inventory_reservations'),
     ('order_events'),
+    ('delivery_zones'),
+    ('pickup_stations'),
+    ('delivery_settings'),
+    ('customer_addresses'),
     ('payments'),
     ('product_images'),
     ('product_inventory_sources'),
@@ -88,7 +92,9 @@ expected_functions(sig) as (values
     ('mark_order_paid(p_order uuid)'),
     ('order_records_immutable()'),
     ('order_stock_needs(p_order uuid)'),
-    ('place_order(p_items jsonb, p_method text, p_name text, p_phone text, p_address text, p_notes text)'),
+    ('place_order(p_items jsonb, p_address uuid, p_option text, p_station uuid, p_notes text)'),
+    ('get_delivery_options(p_items jsonb, p_region text, p_city text)'),
+    ('get_my_delivery(p_order uuid)'),
     ('recalc_order_totals()'),
     ('record_manual_payment(p_order uuid, p_method text, p_note text)'),
     ('record_refund(p_order uuid, p_reason text, p_restock boolean)'),
@@ -412,7 +418,7 @@ problems as (
     from pg_proc p join pg_namespace n on n.oid = p.pronamespace
     where n.nspname = 'public' and p.prosecdef and p.prorettype <> 'trigger'::regtype
       and has_function_privilege('anon', p.oid, 'execute')
-      and p.proname not in ('is_farm_member', 'has_farm_role', 'has_permission', 'is_platform_admin', 'is_assigned_animal', 'is_task_assignee', 'get_public_products', 'get_public_categories', 'get_checkout_options')
+      and p.proname not in ('is_farm_member', 'has_farm_role', 'has_permission', 'is_platform_admin', 'is_assigned_animal', 'is_task_assignee', 'get_public_products', 'get_public_categories', 'get_checkout_options', 'get_delivery_options')
 )
 select kind, detail from problems
 union all

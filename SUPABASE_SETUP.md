@@ -244,7 +244,15 @@ In the Paystack dashboard:
 3. Make a test order with a test card and with test Mobile Money. Check the order shows Paid,
    stock went down, and the farm got a notification.
 
-Then set the delivery fee and pickup details under **Dashboard -> Settings -> Shop**.
+## About migrations 0030 and 0031 (checkout fix, delivery)
+
+1. `0030_fix_place_order.sql` fixes "DELETE requires a WHERE clause". Safe to run at once.
+2. `0031_delivery.sql`: run it when you merge the delivery code. It replaces `place_order`,
+   so the old checkout stops working until the new code is deployed.
+3. Then run `verify_schema.sql`.
+4. In **Dashboard -> Delivery**, add at least one pickup station or door zone. Until then no
+   one can check out. To offer collection at the farm, add the farm as a station with fee 0.
+5. On each product, set its parcel size (all start as Small).
 
 ## What's connected vs. still mock
 

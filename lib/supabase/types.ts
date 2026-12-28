@@ -352,11 +352,35 @@ export type Database = {
         Update: Partial<Database["public"]["Tables"]["product_categories"]["Row"]>;
         Relationships: [];
       };
+      pickup_stations: {
+        Row: Record<string, any>; // eslint-disable-line @typescript-eslint/no-explicit-any
+        Insert: Record<string, any>; // eslint-disable-line @typescript-eslint/no-explicit-any
+        Update: Record<string, any>; // eslint-disable-line @typescript-eslint/no-explicit-any
+        Relationships: [];
+      };
+      delivery_zones: {
+        Row: Record<string, any>; // eslint-disable-line @typescript-eslint/no-explicit-any
+        Insert: Record<string, any>; // eslint-disable-line @typescript-eslint/no-explicit-any
+        Update: Record<string, any>; // eslint-disable-line @typescript-eslint/no-explicit-any
+        Relationships: [];
+      };
+      delivery_settings: {
+        Row: Record<string, any>; // eslint-disable-line @typescript-eslint/no-explicit-any
+        Insert: Record<string, any>; // eslint-disable-line @typescript-eslint/no-explicit-any
+        Update: Record<string, any>; // eslint-disable-line @typescript-eslint/no-explicit-any
+        Relationships: [];
+      };
+      customer_addresses: {
+        Row: Record<string, any>; // eslint-disable-line @typescript-eslint/no-explicit-any
+        Insert: Record<string, any>; // eslint-disable-line @typescript-eslint/no-explicit-any
+        Update: Record<string, any>; // eslint-disable-line @typescript-eslint/no-explicit-any
+        Relationships: [];
+      };
       products: {
         Row: {
           id: string; farm_id: string; slug: string; sku: string; name: string; category_id: string | null;
           price: number; unit: string; status: string; badge: string | null;
-          description: string | null; price_on_request: boolean; low_stock_threshold: number; published_at: string | null;
+          description: string | null; price_on_request: boolean; low_stock_threshold: number; delivery_size: string; published_at: string | null;
           created_at: string; updated_at: string;
         };
         Insert: Partial<Database["public"]["Tables"]["products"]["Row"]>;
@@ -407,6 +431,8 @@ export type Database = {
           status: string; created_at: string; updated_at: string;
           subtotal: number; total: number; currency: string; contact_name: string | null; contact_phone: string | null;
           notes: string | null; needs_attention: string | null; paid_at: string | null;
+          delivery_option: string | null; delivery_details: Record<string, string> | null; eta_from: string | null; eta_to: string | null;
+          contact_phone2: string | null; pickup_code: string | null;
         };
         Insert: Partial<Database["public"]["Tables"]["orders"]["Row"]>;
         Update: Partial<Database["public"]["Tables"]["orders"]["Row"]>;
@@ -518,7 +544,7 @@ export type Database = {
         Args: { p_farm_id: string; p_prefix: string };
         Returns: string;
       };
-      place_order: { Args: { p_items: unknown; p_method: string; p_name: string; p_phone: string; p_address: string | null; p_notes: string | null }; Returns: unknown };
+      place_order: { Args: { p_items: unknown; p_address: string; p_option: string; p_station: string | null; p_notes: string }; Returns: unknown };
       begin_payment: { Args: { p_order: string }; Returns: unknown };
       confirm_payment: { Args: { p_reference: string; p_amount_minor: number; p_currency: string; p_channel: string; p_payload: unknown }; Returns: string };
       fail_payment: { Args: { p_reference: string; p_payload: unknown }; Returns: undefined };
@@ -528,6 +554,8 @@ export type Database = {
       get_my_order: { Args: { p_order: string }; Returns: unknown };
       get_checkout_options: { Args: Record<string, never>; Returns: unknown };
       expire_stale_orders: { Args: Record<string, never>; Returns: undefined };
+      get_delivery_options: { Args: { p_items: unknown; p_region: string; p_city?: string }; Returns: unknown };
+      get_my_delivery: { Args: { p_order: string }; Returns: unknown };
       get_public_products: {
         Args: { p_category?: string | null; p_slug?: string | null };
         Returns: {

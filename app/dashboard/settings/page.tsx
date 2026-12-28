@@ -7,7 +7,6 @@ import { listMedia } from "@/lib/data/repositories/media";
 import { getCurrentFarmId } from "@/lib/data/current-farm";
 import { getAccess, can } from "@/lib/auth/access";
 import { publicMediaBase } from "@/lib/content/images";
-import { CommerceSettingsForm } from "@/components/dashboard/CommerceSettingsForm";
 import { NoAccess } from "@/components/dashboard/NoAccess";
 
 export const metadata: Metadata = { title: "Settings" };
@@ -46,7 +45,6 @@ export default async function SettingsPage() {
         {canEdit
           ? <SettingsForm initial={initial} images={images} farmId={farmId} mediaBase={base} />
           : <p className="text-sm text-ink-soft bg-white border border-border rounded-md p-6 max-w-[560px]">You can view these settings but only a Farm Owner or Farm Manager can change them.</p>}
-        {canEdit && <CommerceSettingsForm initial={saved} />}
       </div>
     </>
   );

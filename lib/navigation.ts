@@ -59,6 +59,7 @@ export const NAV_GROUPS: NavGroup[] = [
   { title: "Sales & Commerce", items: [
     L("Orders", "/dashboard/orders", ShoppingBag, "orders.view", "sales deliveries pickup"),
     L("Products", "/dashboard/products", Tag, "products.view", "shop catalogue prices"),
+    L("Delivery", "/dashboard/delivery", Truck, "delivery.manage", "pickup stations zones fees shipping"),
     L("Customers", "/dashboard/customers", Users, "customers.view", "buyers clients"),
   ] },
   { title: "Finance", items: [

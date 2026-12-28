@@ -107,7 +107,7 @@ export async function getOrderById(id: string): Promise<Order | undefined> {
 export async function getOrderExtras(id: string) {
   const supabase = createClient();
   const [order, events, payments] = await Promise.all([
-    supabase.from("orders").select("total, subtotal, contact_name, contact_phone, notes, needs_attention, paid_at").eq("id", id).maybeSingle(),
+    supabase.from("orders").select("total, subtotal, contact_name, contact_phone, notes, needs_attention, paid_at, contact_phone2, delivery_details, pickup_code, eta_from, eta_to").eq("id", id).maybeSingle(),
     supabase.from("order_events").select("id, event, note, created_at").eq("order_id", id).order("seq"),
     supabase.from("payments").select("id, reference, provider, amount_minor, status, channel, note, created_at").eq("order_id", id).order("created_at"),
   ]);

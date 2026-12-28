@@ -483,6 +483,20 @@ Note: this sandbox's Postgres install and the cloned repo do not persist between
 - Not built: order emails, automatic Paystack refunds, customer notifications. Not yet run
   against a real Supabase project or real Paystack; screens not browser-tested.
 
+## Phase 3b: delivery and checkout (migrations 0030, 0031)
+
+- 0030: Supabase loads pg-safeupdate on API requests, so a DELETE or UPDATE without WHERE
+  fails there but not on plain Postgres. `run.sh` now runs checkout suites under it when
+  the extension is installed. Always write a WHERE.
+- Delivery is data set up in Dashboard -> Delivery (`delivery.manage`): pickup stations,
+  door zones (town rule beats region rule), fee per parcel size, delivery days, free-delivery
+  threshold. A parcel is charged at its largest item's size.
+- `get_delivery_options()` is the only fee calculation; the product page, checkout and
+  `place_order()` all use it. Orders keep a snapshot of the station, fee and promised dates.
+- Customers have an address book; station orders get a collection code shown once paid.
+- The flat `commerce.delivery_fee` settings are no longer used.
+- Not built: pay on delivery, vouchers, order emails/SMS, parcel tracking by rider.
+
 ## Status: real vs mock
 
 **Real (Supabase, RLS-backed, tested)**: posts (blog), animals, audit-log, crop-cycles, customers, equipment, fields, finance, harvests, inventory, orders, suppliers, tasks, users (team), vet-reports.
