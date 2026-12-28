@@ -267,9 +267,9 @@ select t_rows('another farm''s owner sees none', 'select 1 from orders', 0);
 select t_anon();
 select t_rows('anon sees none', 'select 1 from orders', 0);
 select t_as(:'MGR');
-select t_affects('order history cannot be rewritten', $q$ update order_events set event='x' $q$, 0);
+select t_affects('order history cannot be rewritten', $q$ update order_events set event='x' where true $q$, 0);
 reset role; select set_config('request.jwt.claim.sub','',false);
-select t_fail('even by a superuser', $q$ update order_events set event='x' $q$, 'can''t be changed');
+select t_fail('even by a superuser', $q$ update order_events set event='x' where true $q$, 'can''t be changed');
 
 \echo '== 15 checkout options and the delivery fee'
 select t_as(:'OWN');
