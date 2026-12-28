@@ -9,13 +9,14 @@ import { BADGE_MAX, DESCRIPTION_MAX, NAME_MAX, UNIT_MAX, slugify } from "@/lib/p
 const field = "w-full border border-border rounded-md px-3 py-2 text-sm disabled:bg-surface disabled:text-ink-soft";
 const label = "block text-xs font-bold text-ink-soft uppercase tracking-wide mb-1";
 
-type Initial = { name: string; slug: string; categoryId: string; price: number; priceOnRequest: boolean; unit: string; badge: string; description: string; lowStockThreshold: number; deliverySize: string };
+type Initial = { name: string; slug: string; categoryId: string; price: number; priceOnRequest: boolean; unit: string; badge: string; description: string; lowStockThreshold: number; deliverySize: string; salePrice?: number | null; saleEnds?: string; variantOf?: string; variantLabel?: string };
 type Props = { categories: { id: string; name: string }[] } & (
   | { mode: "create" }
   | { mode: "edit"; id: string; initial: Initial; slugLocked: boolean; editable: boolean }
 );
 
-export function ProductForm(props: Props) {
+export function ProductForm(props: Props & { parents?: { id: string; name: string }[] }) {
+  const parents = props.parents ?? [];
   const router = useRouter();
   const [pending, start] = useTransition();
   const [error, setError] = useState("");
@@ -77,6 +78,16 @@ export function ProductForm(props: Props) {
             Price on request (for example livestock sold by negotiation)
           </label>
         </div>
+        <div><label className={label} htmlFor="salePrice">Flash sale price (GHS, optional)</label><input id="salePrice" name="salePrice" inputMode="decimal" disabled={!editable} defaultValue={initial.salePrice ?? ""} className={field} /></div>
+        <div><label className={label} htmlFor="saleEnds">Sale ends</label><input id="saleEnds" name="saleEnds" type="datetime-local" disabled={!editable} defaultValue={initial.saleEnds ?? ""} className={field} /></div>
+        <div>
+          <label className={label} htmlFor="variantOf">Is this an option of another product?</label>
+          <select id="variantOf" name="variantOf" disabled={!editable} defaultValue={initial.variantOf ?? ""} className={field}>
+            <option value="">No, it stands alone</option>
+            {parents.map((x) => <option key={x.id} value={x.id}>{x.name}</option>)}
+          </select>
+        </div>
+        <div><label className={label} htmlFor="variantLabel">Option name (e.g. 5 kg bag)</label><input id="variantLabel" name="variantLabel" maxLength={40} disabled={!editable} defaultValue={initial.variantLabel ?? ""} className={field} /></div>
         <div>
           <label className={label} htmlFor="deliverySize">Parcel size (sets the delivery fee)</label>
           <select id="deliverySize" name="deliverySize" disabled={!editable} defaultValue={initial.deliverySize} className={field}>

@@ -32,7 +32,7 @@ export type ProductSource = { id: string; itemId: string; itemName: string; unit
 export type ProductPhoto = { id: string; path: string; url: string | null; alt: string; sortOrder: number };
 export type ProductDetail = {
   id: string; farmId: string; slug: string; sku: string; name: string; categoryId: string; price: number; priceOnRequest: boolean;
-  unit: string; badge: string; description: string; lowStockThreshold: number; deliverySize: string; status: ProductStatus; publishedAt: string | null;
+  unit: string; badge: string; description: string; lowStockThreshold: number; deliverySize: string; salePrice: number | null; saleEnds: string; variantOf: string; variantLabel: string; status: ProductStatus; publishedAt: string | null;
   available: number | null; sources: ProductSource[]; photos: ProductPhoto[];
 };
 
@@ -48,7 +48,7 @@ export async function getProductDetail(id: string): Promise<ProductDetail | null
   return {
     id: p.id, farmId: p.farm_id, slug: p.slug, sku: p.sku, name: p.name, categoryId: p.category_id ?? "", price: Number(p.price),
     priceOnRequest: p.price_on_request, unit: p.unit, badge: p.badge ?? "", description: p.description ?? "",
-    lowStockThreshold: p.low_stock_threshold, deliverySize: p.delivery_size, status: p.status as ProductStatus, publishedAt: p.published_at,
+    lowStockThreshold: p.low_stock_threshold, deliverySize: p.delivery_size, salePrice: p.sale_price, saleEnds: p.sale_ends_at?.slice(0, 16) ?? "", variantOf: p.variant_of ?? "", variantLabel: p.variant_label ?? "", status: p.status as ProductStatus, publishedAt: p.published_at,
     available: st.available ?? null,
     sources: (st.sources ?? []).map((x) => ({ id: x.id, itemId: x.item_id, itemName: x.item_name, unit: x.unit, unitsPerProduct: Number(x.units_per_product), canMake: x.can_make })),
     photos: (imgs ?? []).map((i) => ({ id: i.id, path: i.path, url: publicMediaUrl(i.path), alt: i.alt_text ?? "", sortOrder: i.sort_order })),
@@ -64,4 +64,10 @@ export async function getProductCategories(): Promise<{ id: string; name: string
 export async function getLinkableInventory(farmId: string): Promise<{ id: string; name: string; unit: string; sku: string }[]> {
   const { data } = await createClient().rpc("list_linkable_inventory", { p_farm: farmId });
   return data ?? [];
+}
+
+/** Products that can have options: the farm's own, not themselves options. */
+export async function getParentChoices(farmId: string, excludeId?: string): Promise<{ id: string; name: string }[]> {
+  const { data } = await createClient().from("products").select("id, name").eq("farm_id", farmId).is("variant_of", null).neq("status", "Archived").order("name");
+  return (data ?? []).filter((p) => p.id !== excludeId);
 }

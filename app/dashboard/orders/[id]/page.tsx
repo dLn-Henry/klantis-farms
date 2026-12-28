@@ -6,6 +6,7 @@ import { DashboardTopbar } from "@/components/layout/DashboardTopbar";
 import { StatusBadge } from "@/components/ui/StatusBadge";
 import { OrderStatusActions } from "@/components/dashboard/OrderStatusActions";
 import { getOrderById, getOrderExtras } from "@/lib/data/repositories/orders";
+import { OrderAfterSales } from "@/components/dashboard/OrderAfterSales";
 import { OrderPaymentPanel } from "@/components/dashboard/OrderPaymentPanel";
 import { getAccess, can } from "@/lib/auth/access";
 import { formatMoney, nextStatuses } from "@/lib/commerce";
@@ -99,12 +100,22 @@ export default async function OrderDetailPage({ params }: Props) {
             <OrderStatusActions
               orderId={order.id}
               status={order.status}
-              allowed={can(access, "orders.edit") ? nextStatuses(order.status, order.paymentStatus) : []}
-              awaitingPayment={order.paymentStatus === "Pending Payment" && order.status !== "Cancelled"}
+              allowed={can(access, "orders.edit") ? (extras.order?.payment_method === "OnDelivery" && order.paymentStatus === "Pending Payment"
+                ? nextStatuses(order.status, "Paid").filter((s) => s !== "Delivered") : nextStatuses(order.status, order.paymentStatus)) : []}
+              awaitingPayment={order.paymentStatus === "Pending Payment" && order.status !== "Cancelled" && extras.order?.payment_method !== "OnDelivery"}
+            />
+            <OrderAfterSales
+              orderId={order.id}
+              cod={extras.order?.payment_method === "OnDelivery"}
+              canCollect={can(access, "orders.record_payment") && extras.order?.payment_method === "OnDelivery" && order.status === "Ready" && order.paymentStatus === "Pending Payment"}
+              canDecide={can(access, "orders.refund")}
+              discount={extras.order?.discount ? `${extras.order.voucher_code}: GHS ${Number(extras.order.discount).toFixed(2)} off` : null}
+              returns={extras.returns.map((r) => ({ id: r.id, status: r.status, reason: r.reason, details: r.details, amount: Number(r.amount) }))}
+              messages={extras.messages.map((m) => ({ id: m.id, text: `${m.channel}, ${String(m.status).toLowerCase()}: ${m.body}` }))}
             />
             <OrderPaymentPanel
               orderId={order.id}
-              canRecord={can(access, "orders.record_payment") && order.status === "Pending" && order.paymentStatus === "Pending Payment"}
+              canRecord={can(access, "orders.record_payment") && extras.order?.payment_method !== "OnDelivery" && order.status === "Pending" && order.paymentStatus === "Pending Payment"}
               canRefund={can(access, "orders.refund") && order.paymentStatus === "Paid"}
               payments={extras.payments.map((p) => ({ id: p.id, text: `${formatMoney(p.amount_minor)}, ${p.channel ?? p.provider}, ${p.status.toLowerCase()}`, reference: p.reference, note: p.note }))}
               events={extras.events.map((e) => ({ id: e.id, event: e.event, note: e.note, at: new Date(e.created_at).toLocaleString("en-GB", { timeZone: "Africa/Accra" }) }))}

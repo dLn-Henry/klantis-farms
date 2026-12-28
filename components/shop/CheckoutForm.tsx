@@ -7,14 +7,14 @@ import { useCart } from "@/components/shop/CartProvider";
 import { usePricedCart } from "@/components/shop/CartView";
 import { AddressBook } from "@/components/shop/AddressBook";
 import { StationList } from "@/components/shop/StationList";
-import { deliveryOptionsAction, placeOrderAndStartPayment, type PayMethod } from "@/lib/actions/checkout";
+import { deliveryOptionsAction, placeOrderAndStartPayment, quoteVoucher, type OrderInput } from "@/lib/actions/checkout";
 import { formatMoney, toMinor, totals } from "@/lib/cart";
 import { etaText, GHANA_REGIONS, type Address, type DeliveryOptions } from "@/lib/delivery";
 
 const money = (n: number) => formatMoney(toMinor(n));
 const card = "bg-white border border-border rounded-md p-5";
 
-export function CheckoutForm({ addresses }: { addresses: Address[] }) {
+export function CheckoutForm({ addresses, onlinePay, codMax, cod }: { addresses: Address[]; onlinePay: boolean; cod: boolean; codMax: number | null }) {
   const router = useRouter();
   const { clear } = useCart();
   const { view, failed, count, ready } = usePricedCart();
@@ -22,7 +22,10 @@ export function CheckoutForm({ addresses }: { addresses: Address[] }) {
   const [option, setOption] = useState<"Door" | "Station">("Station");
   const [region, setRegion] = useState(address?.region ?? "Greater Accra");
   const [stationId, setStationId] = useState<string | null>(null);
-  const [payWith, setPayWith] = useState<PayMethod>("mobile_money");
+  const [payWith, setPayWith] = useState<OrderInput["payWith"]>(onlinePay ? "mobile_money" : "on_delivery");
+  const [code, setCode] = useState("");
+  const [voucher, setVoucher] = useState<{ code: string; discount: number; subtotal: number; fee: number } | null>(null);
+  const [voucherError, setVoucherError] = useState<string | null>(null);
   const [notes, setNotes] = useState("");
   const [quotes, setQuotes] = useState<{ door: DeliveryOptions | null; stations: DeliveryOptions | null } | null>(null);
   const [busy, setBusy] = useState(false);
@@ -59,6 +62,21 @@ export function CheckoutForm({ addresses }: { addresses: Address[] }) {
   const chosen = option === "Door" ? door : stations.find((s) => s.id === stationId) ?? null;
   const sum = totals(view?.lines ?? [], chosen ? toMinor(chosen.fee) : 0);
   const freeOver = quotes?.stations?.free_over ?? null;
+  // A quote only counts for the amounts it was made for.
+  const applied = voucher && chosen && voucher.subtotal === sum.subtotalMinor && voucher.fee === sum.deliveryMinor ? voucher : null;
+  const totalMinor = sum.totalMinor - (applied ? toMinor(applied.discount) : 0);
+  const codAllowed = cod && (codMax === null || totalMinor <= toMinor(codMax));
+  const methods = ([["mobile_money", "Mobile Money", "MTN, Telecel, AirtelTigo", onlinePay], ["card", "Bank card", "Visa or Mastercard", onlinePay],
+    ["on_delivery", "Pay on delivery", codAllowed ? "Cash or Mobile Money when you receive it" : `Not available for this order`, cod]] as const).filter((m) => m[3]);
+  const methodOk = payWith === "on_delivery" ? codAllowed : onlinePay;
+
+  async function applyCode() {
+    setVoucherError(null);
+    if (!chosen) return setVoucherError("Choose delivery first.");
+    const r = await quoteVoucher(code, sum.subtotalMinor / 100, sum.deliveryMinor / 100);
+    if (!r.success) { setVoucher(null); return setVoucherError(r.error); }
+    setVoucher({ code, discount: r.discount, subtotal: sum.subtotalMinor, fee: sum.deliveryMinor });
+  }
 
   async function submit() {
     if (!view || !address || !chosen) return;
@@ -66,13 +84,13 @@ export function CheckoutForm({ addresses }: { addresses: Address[] }) {
     setBusy(true);
     try {
       const r = await placeOrderAndStartPayment(
-        { addressId: address.id, option, stationId: option === "Station" ? stationId : null, notes, payWith },
+        { addressId: address.id, option, stationId: option === "Station" ? stationId : null, notes, payWith, voucher: applied?.code ?? "" },
         view.lines.map((l) => ({ productId: l.productId, quantity: l.quantity })),
       );
       if (!r.success) { setError(r.error); setBusy(false); return; }
       clear();
       if (r.url) window.location.assign(r.url);
-      else router.push(`/account/orders/${r.orderId}?payment=not_started`);
+      else router.push(`/account/orders/${r.orderId}${r.problem ? `?problem=${r.problem}` : payWith === "on_delivery" ? "" : "?payment=not_started"}`);
     } catch {
       setError("Something went wrong. Check My orders before trying again, so you don't order twice.");
       setBusy(false);
@@ -117,10 +135,10 @@ export function CheckoutForm({ addresses }: { addresses: Address[] }) {
 
         <section className={card}>
           <h2 className="text-sm font-extrabold mb-3">3. Payment method</h2>
-          <div className="grid sm:grid-cols-2 gap-3">
-            {([["mobile_money", "Mobile Money", "MTN, Telecel, AirtelTigo"], ["card", "Bank card", "Visa or Mastercard"]] as const).map(([v, t, d]) => (
+          <div className="grid sm:grid-cols-3 gap-3">
+            {methods.map(([v, t, d]) => (
               <label key={v} className={`border rounded-md p-4 flex gap-3 cursor-pointer ${payWith === v ? "border-green bg-mist" : "border-border"}`}>
-                <input type="radio" name="pay" checked={payWith === v} onChange={() => setPayWith(v)} />
+                <input type="radio" name="pay" checked={payWith === v} disabled={v === "on_delivery" && !codAllowed} onChange={() => setPayWith(v)} />
                 <span className="text-sm"><b>{t}</b><span className="block text-xs text-ink-soft">{d}</span></span>
               </label>
             ))}
@@ -148,14 +166,20 @@ export function CheckoutForm({ addresses }: { addresses: Address[] }) {
           <p className="flex justify-between"><span>Items total</span><span>{formatMoney(sum.subtotalMinor)}</span></p>
           <p className="flex justify-between"><span>Delivery fee</span>
             <span>{!chosen ? "Choose delivery" : chosen.fee === 0 ? <>{chosen.normal_fee > 0 && <s className="text-ink-soft mr-1">{money(chosen.normal_fee)}</s>}Free</> : money(chosen.fee)}</span></p>
-          <p className="flex justify-between font-extrabold text-base pt-1"><span>Total</span><span>{formatMoney(sum.totalMinor)}</span></p>
+          <p className="flex justify-between font-extrabold text-base pt-1"><span>Total</span><span>{formatMoney(totalMinor)}</span></p>
+          {applied && <p className="flex justify-between text-green font-semibold"><span>Voucher included</span><span>-{money(applied.discount)}</span></p>}
         </div>
+        <div className="flex gap-2 mt-3">
+          <input value={code} onChange={(e) => { setCode(e.target.value.toUpperCase()); setVoucher(null); }} maxLength={20} placeholder="Voucher code" aria-label="Voucher code" className="flex-1 border border-border rounded-md px-3 py-2 text-sm" />
+          <button type="button" className="btn-outline" onClick={applyCode} disabled={!code.trim()}>Apply</button>
+        </div>
+        {voucherError && <p role="alert" className="text-xs font-semibold text-[#C62828] mt-1">{voucherError}</p>}
         {freeOver !== null && toMinor(freeOver) > sum.subtotalMinor && (
           <p className="text-xs text-green font-semibold mt-2">Add {formatMoney(toMinor(freeOver) - sum.subtotalMinor)} more for free delivery.</p>
         )}
         {error && <p role="alert" className="text-sm font-semibold text-[#C62828] mt-3">{error}</p>}
-        <button type="button" onClick={submit} disabled={busy || !address || !chosen} className="btn-solid w-full justify-center mt-4 disabled:opacity-60">{busy ? "Placing your order…" : "Confirm order and pay"}</button>
-        <p className="text-xs text-ink-soft mt-2.5">You&apos;ll pay on Paystack&apos;s secure page. We hold your items for 30 minutes.</p>
+        <button type="button" onClick={submit} disabled={busy || !address || !chosen || !methodOk} className="btn-solid w-full justify-center mt-4 disabled:opacity-60">{busy ? "Placing your order…" : payWith === "on_delivery" ? "Confirm order" : "Confirm order and pay"}</button>
+        <p className="text-xs text-ink-soft mt-2.5">{payWith === "on_delivery" ? "Pay when you receive your order." : "You'll pay on Paystack's secure page. We hold your items for 30 minutes."}</p>
       </aside>
     </div>
   );

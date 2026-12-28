@@ -64,7 +64,12 @@ export async function saveFreeDelivery(form: FormData): Promise<Result> {
   if (!farm) return { success: false, error: "You're not a member of a farm yet." };
   const v = text(form, "free_over");
   if (v && !(Number(v) > 0 && /^\d{1,7}(\.\d{1,2})?$/.test(v))) return { success: false, error: "Enter an amount above 0, or leave it empty." };
-  const { error } = await createClient().from("delivery_settings").upsert({ farm_id: farm, free_over: v ? Number(v) : null }, { onConflict: "farm_id" });
+  const max = text(form, "cod_max"), days = Number(text(form, "return_days") || "7");
+  if (max && !(Number(max) > 0)) return { success: false, error: "The pay-on-delivery limit must be above 0, or empty." };
+  if (!Number.isInteger(days) || days < 0 || days > 90) return { success: false, error: "The return period is 0 to 90 days." };
+  const { error } = await createClient().from("delivery_settings").upsert(
+    { farm_id: farm, free_over: v ? Number(v) : null, cod_enabled: form.get("cod_enabled") === "on", cod_max: max ? Number(max) : null, return_days: days },
+    { onConflict: "farm_id" });
   if (error) return { success: false, error: friendlyDbError(error) };
   revalidatePath("/dashboard/delivery");
   return { success: true };

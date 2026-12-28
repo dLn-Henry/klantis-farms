@@ -25,14 +25,23 @@ function readInput(f: FormData): ProductInput & { categoryId: string } {
   const name = text(f, "name");
   return {
     name, slug: text(f, "slug") || slugify(name), unit: text(f, "unit"), price: text(f, "price"), priceOnRequest: f.get("priceOnRequest") === "on",
-    lowStockThreshold: text(f, "lowStockThreshold") || "5", deliverySize: text(f, "deliverySize") || "Small", description: text(f, "description"), badge: text(f, "badge"), categoryId: text(f, "categoryId"),
+    lowStockThreshold: text(f, "lowStockThreshold") || "5", salePrice: text(f, "salePrice"), saleEnds: text(f, "saleEnds"), variantOf: text(f, "variantOf"), variantLabel: text(f, "variantLabel"), deliverySize: text(f, "deliverySize") || "Small", description: text(f, "description"), badge: text(f, "badge"), categoryId: text(f, "categoryId"),
   };
+}
+
+function saleProblem(i: ReturnType<typeof readInput>): string | null {
+  if (!i.salePrice && !i.saleEnds) return null;
+  if (!i.salePrice || !i.saleEnds) return "A flash sale needs both a sale price and an end date.";
+  return Number(i.salePrice) > 0 && Number(i.salePrice) < Number(i.price) ? null : "The sale price must be below the normal price.";
 }
 
 function columns(i: ReturnType<typeof readInput>) {
   return {
     name: i.name, unit: i.unit, price: i.priceOnRequest ? 0 : Number(i.price), price_on_request: i.priceOnRequest,
-    low_stock_threshold: Number(i.lowStockThreshold), delivery_size: i.deliverySize, description: i.description || null, badge: i.badge || null,
+    low_stock_threshold: Number(i.lowStockThreshold), delivery_size: i.deliverySize,
+    // A sale needs both a price and an end; Ghana is UTC.
+    sale_price: i.salePrice && i.saleEnds ? Number(i.salePrice) : null, sale_ends_at: i.salePrice && i.saleEnds ? `${i.saleEnds}:00Z` : null,
+    variant_of: i.variantOf && UUID.test(i.variantOf) ? i.variantOf : null, variant_label: i.variantLabel || null, description: i.description || null, badge: i.badge || null,
     category_id: i.categoryId && UUID.test(i.categoryId) ? i.categoryId : null,
   };
 }
@@ -42,7 +51,7 @@ function columns(i: ReturnType<typeof readInput>) {
 // and that photos stay in the product's own folder.
 export async function createProduct(formData: FormData): Promise<Result> {
   const input = readInput(formData);
-  const problem = validateProduct(input);
+  const problem = validateProduct(input) ?? saleProblem(input);
   if (problem) return fail(problem);
   const access = await getAccess();
   if (!access.farmId) return fail("No farm is selected.");
@@ -56,7 +65,7 @@ export async function createProduct(formData: FormData): Promise<Result> {
 export async function updateProduct(id: string, formData: FormData, slugLocked: boolean): Promise<Result> {
   if (!UUID.test(id)) return fail("That product doesn't exist.");
   const input = readInput(formData);
-  const problem = validateProduct(input);
+  const problem = validateProduct(input) ?? saleProblem(input);
   if (problem) return fail(problem);
   const patch: Database["public"]["Tables"]["products"]["Update"] = columns(input);
   if (!slugLocked) patch.slug = input.slug;

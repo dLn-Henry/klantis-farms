@@ -25,7 +25,7 @@ export const SLUG_RE = /^[a-z0-9]+(-[a-z0-9]+)*$/;
 
 export type ProductInput = {
   name: string; slug: string; unit: string; price: string; priceOnRequest: boolean;
-  lowStockThreshold: string; description: string; badge: string; deliverySize?: string;
+  lowStockThreshold: string; description: string; badge: string; deliverySize?: string; salePrice?: string; saleEnds?: string; variantOf?: string; variantLabel?: string;
 };
 
 export function validateProduct(i: ProductInput): string | null {

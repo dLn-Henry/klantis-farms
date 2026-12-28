@@ -1,5 +1,5 @@
 import {
-  LayoutDashboard, Beef, Sprout, MapPin, Wheat, Stethoscope, Package, Wrench, Truck,
+  LayoutDashboard, Beef, Sprout, MapPin, Wheat, Stethoscope, Package, Wrench, Truck, Ticket, Star,
   ShoppingBag, Tag, Users, Wallet, FileBarChart, BarChart3, Newspaper, UserCog, Settings,
   ScrollText, ListChecks, ImageIcon, Bell, CheckCheck, ShieldAlert, ClipboardList, Calendar,
   BookOpen, Clock, TrendingUp, QrCode, BadgeCheck, FileText, Plus, UserPlus,
@@ -60,6 +60,8 @@ export const NAV_GROUPS: NavGroup[] = [
     L("Orders", "/dashboard/orders", ShoppingBag, "orders.view", "sales deliveries pickup"),
     L("Products", "/dashboard/products", Tag, "products.view", "shop catalogue prices"),
     L("Delivery", "/dashboard/delivery", Truck, "delivery.manage", "pickup stations zones fees shipping"),
+    L("Vouchers", "/dashboard/vouchers", Ticket, "vouchers.manage", "discount codes promotions"),
+    L("Reviews", "/dashboard/reviews", Star, "reviews.moderate", "ratings feedback"),
     L("Customers", "/dashboard/customers", Users, "customers.view", "buyers clients"),
   ] },
   { title: "Finance", items: [
