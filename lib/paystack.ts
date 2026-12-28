@@ -33,12 +33,12 @@ export function isCheckoutReady(): boolean {
 }
 
 export async function initializeTransaction(
-  p: { email: string; amountMinor: number; reference: string; callbackUrl: string; currency?: string },
+  p: { email: string; amountMinor: number; reference: string; callbackUrl: string; currency?: string; channels?: string[] },
   deps: Deps = {},
 ): Promise<{ authorizationUrl: string }> {
   const json = (await call("/transaction/initialize", {
     method: "POST",
-    body: JSON.stringify({ email: p.email, amount: p.amountMinor, currency: p.currency ?? "GHS", reference: p.reference, callback_url: p.callbackUrl }),
+    body: JSON.stringify({ email: p.email, amount: p.amountMinor, currency: p.currency ?? "GHS", reference: p.reference, callback_url: p.callbackUrl, channels: p.channels }),
   }, deps)) as { status?: unknown; data?: { authorization_url?: unknown } };
   const url = json?.data?.authorization_url;
   if (json?.status !== true || typeof url !== "string") throw new PaystackError("The payment provider didn't return a payment page.");

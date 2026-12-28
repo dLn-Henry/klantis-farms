@@ -32,7 +32,7 @@ export type ProductSource = { id: string; itemId: string; itemName: string; unit
 export type ProductPhoto = { id: string; path: string; url: string | null; alt: string; sortOrder: number };
 export type ProductDetail = {
   id: string; farmId: string; slug: string; sku: string; name: string; categoryId: string; price: number; priceOnRequest: boolean;
-  unit: string; badge: string; description: string; lowStockThreshold: number; status: ProductStatus; publishedAt: string | null;
+  unit: string; badge: string; description: string; lowStockThreshold: number; deliverySize: string; status: ProductStatus; publishedAt: string | null;
   available: number | null; sources: ProductSource[]; photos: ProductPhoto[];
 };
 
@@ -48,7 +48,7 @@ export async function getProductDetail(id: string): Promise<ProductDetail | null
   return {
     id: p.id, farmId: p.farm_id, slug: p.slug, sku: p.sku, name: p.name, categoryId: p.category_id ?? "", price: Number(p.price),
     priceOnRequest: p.price_on_request, unit: p.unit, badge: p.badge ?? "", description: p.description ?? "",
-    lowStockThreshold: p.low_stock_threshold, status: p.status as ProductStatus, publishedAt: p.published_at,
+    lowStockThreshold: p.low_stock_threshold, deliverySize: p.delivery_size, status: p.status as ProductStatus, publishedAt: p.published_at,
     available: st.available ?? null,
     sources: (st.sources ?? []).map((x) => ({ id: x.id, itemId: x.item_id, itemName: x.item_name, unit: x.unit, unitsPerProduct: Number(x.units_per_product), canMake: x.can_make })),
     photos: (imgs ?? []).map((i) => ({ id: i.id, path: i.path, url: publicMediaUrl(i.path), alt: i.alt_text ?? "", sortOrder: i.sort_order })),

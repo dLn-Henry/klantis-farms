@@ -5,6 +5,7 @@ import { MessageCircle } from "lucide-react";
 import { PageIntro } from "@/components/marketing/PageIntro";
 import { PhotoSlot } from "@/components/ui/PhotoSlot";
 import { getPublicProduct } from "@/lib/data/repositories/public-catalog";
+import { DeliveryEstimator } from "@/components/shop/DeliveryEstimator";
 import { AddToCartButton } from "@/components/shop/AddToCartButton";
 import { isCheckoutReady } from "@/lib/paystack";
 import { STOCK_TONE, formatPrice, stockText } from "@/lib/products";
@@ -82,6 +83,8 @@ export default async function ProductPage({ params }: Props) {
                 <Link href="/contact" className="btn-solid mt-4 inline-flex">Ask about this product</Link>
               </div>
             )}
+
+            {!p.priceOnRequest && <DeliveryEstimator productId={p.id} />}
 
             <p className="mt-6 text-sm"><Link href="/shop" className="font-bold text-green">← Back to the shop</Link></p>
           </div>

@@ -25,14 +25,14 @@ function readInput(f: FormData): ProductInput & { categoryId: string } {
   const name = text(f, "name");
   return {
     name, slug: text(f, "slug") || slugify(name), unit: text(f, "unit"), price: text(f, "price"), priceOnRequest: f.get("priceOnRequest") === "on",
-    lowStockThreshold: text(f, "lowStockThreshold") || "5", description: text(f, "description"), badge: text(f, "badge"), categoryId: text(f, "categoryId"),
+    lowStockThreshold: text(f, "lowStockThreshold") || "5", deliverySize: text(f, "deliverySize") || "Small", description: text(f, "description"), badge: text(f, "badge"), categoryId: text(f, "categoryId"),
   };
 }
 
 function columns(i: ReturnType<typeof readInput>) {
   return {
     name: i.name, unit: i.unit, price: i.priceOnRequest ? 0 : Number(i.price), price_on_request: i.priceOnRequest,
-    low_stock_threshold: Number(i.lowStockThreshold), description: i.description || null, badge: i.badge || null,
+    low_stock_threshold: Number(i.lowStockThreshold), delivery_size: i.deliverySize, description: i.description || null, badge: i.badge || null,
     category_id: i.categoryId && UUID.test(i.categoryId) ? i.categoryId : null,
   };
 }

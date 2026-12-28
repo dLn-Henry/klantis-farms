@@ -9,6 +9,7 @@ import { getOrderById, getOrderExtras } from "@/lib/data/repositories/orders";
 import { OrderPaymentPanel } from "@/components/dashboard/OrderPaymentPanel";
 import { getAccess, can } from "@/lib/auth/access";
 import { formatMoney, nextStatuses } from "@/lib/commerce";
+import { etaText } from "@/lib/delivery";
 import { createClient } from "@/lib/supabase/server";
 import { orderSubtotal, orderTotal } from "@/lib/data/mock/orders";
 import { getAllCustomers } from "@/lib/data/repositories/customers";
@@ -85,7 +86,11 @@ export default async function OrderDetailPage({ params }: Props) {
             <h3 className="text-sm font-extrabold uppercase tracking-wide mb-4">Delivery</h3>
             <div className="bg-white border border-border rounded-md p-4">
               <p className="text-sm font-bold">{extras.order?.contact_name} {extras.order?.contact_phone && <a href={`tel:${extras.order.contact_phone}`} className="text-green">{extras.order.contact_phone}</a>}</p>
-              <p className="text-sm mt-1 whitespace-pre-wrap">{order.address || (order.deliveryMethod === "Pickup" ? "Customer collects." : "No address given.")}</p>
+              <p className="text-sm mt-1 whitespace-pre-wrap">{order.address || (order.deliveryMethod === "Pickup" ? "Collects from a pickup station." : "No address given.")}</p>
+              {extras.order?.contact_phone2 && <p className="text-sm">Also: {extras.order.contact_phone2}</p>}
+              {extras.order?.delivery_details && <p className="text-sm font-bold mt-2">Station: {extras.order.delivery_details.name}, {extras.order.delivery_details.address}, {extras.order.delivery_details.city}</p>}
+              {extras.order?.pickup_code && <p className="text-sm mt-1">Collection code to check: <b>{extras.order.pickup_code}</b></p>}
+              {extras.order?.eta_from && <p className="text-sm text-ink-soft mt-1">Promised: {etaText(extras.order.eta_from, extras.order.eta_to!)}</p>}
               {extras.order?.notes && <p className="text-sm text-ink-soft mt-2 whitespace-pre-wrap">Note: {extras.order.notes}</p>}
             </div>
           </div>

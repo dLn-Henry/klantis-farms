@@ -9,7 +9,7 @@ import { BADGE_MAX, DESCRIPTION_MAX, NAME_MAX, UNIT_MAX, slugify } from "@/lib/p
 const field = "w-full border border-border rounded-md px-3 py-2 text-sm disabled:bg-surface disabled:text-ink-soft";
 const label = "block text-xs font-bold text-ink-soft uppercase tracking-wide mb-1";
 
-type Initial = { name: string; slug: string; categoryId: string; price: number; priceOnRequest: boolean; unit: string; badge: string; description: string; lowStockThreshold: number };
+type Initial = { name: string; slug: string; categoryId: string; price: number; priceOnRequest: boolean; unit: string; badge: string; description: string; lowStockThreshold: number; deliverySize: string };
 type Props = { categories: { id: string; name: string }[] } & (
   | { mode: "create" }
   | { mode: "edit"; id: string; initial: Initial; slugLocked: boolean; editable: boolean }
@@ -21,7 +21,7 @@ export function ProductForm(props: Props) {
   const [error, setError] = useState("");
   const [saved, setSaved] = useState(false);
   const editing = props.mode === "edit";
-  const initial: Initial = props.mode === "edit" ? props.initial : { name: "", slug: "", categoryId: "", price: 0, priceOnRequest: false, unit: "", badge: "", description: "", lowStockThreshold: 5 };
+  const initial: Initial = props.mode === "edit" ? props.initial : { name: "", slug: "", categoryId: "", price: 0, priceOnRequest: false, unit: "", badge: "", description: "", lowStockThreshold: 5, deliverySize: "Small" };
   const editable = props.mode === "create" || props.editable;
   const slugLocked = props.mode === "edit" && props.slugLocked;
 
@@ -76,6 +76,12 @@ export function ProductForm(props: Props) {
             <input type="checkbox" name="priceOnRequest" disabled={!editable} checked={onRequest} onChange={(e) => setOnRequest(e.target.checked)} />
             Price on request (for example livestock sold by negotiation)
           </label>
+        </div>
+        <div>
+          <label className={label} htmlFor="deliverySize">Parcel size (sets the delivery fee)</label>
+          <select id="deliverySize" name="deliverySize" disabled={!editable} defaultValue={initial.deliverySize} className={field}>
+            {["Small", "Medium", "Large", "Bulky"].map((s) => <option key={s}>{s}</option>)}
+          </select>
         </div>
         <div>
           <label className={label} htmlFor="lowStockThreshold">Show &ldquo;low stock&rdquo; at or below</label>

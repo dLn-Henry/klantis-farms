@@ -2,11 +2,12 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { LayoutGrid, Package, UserRound, ShieldCheck, Store } from "lucide-react";
+import { LayoutGrid, Package, UserRound, ShieldCheck, Store, MapPin } from "lucide-react";
 
 const ITEMS = [
   { label: "Overview", href: "/account", icon: LayoutGrid },
   { label: "My orders", href: "/account/orders", icon: Package },
+  { label: "Address book", href: "/account/addresses", icon: MapPin },
   { label: "Profile", href: "/account/profile", icon: UserRound },
   { label: "Password & security", href: "/account/security", icon: ShieldCheck },
   { label: "Sell on Klantis", href: "/account/sell", icon: Store },

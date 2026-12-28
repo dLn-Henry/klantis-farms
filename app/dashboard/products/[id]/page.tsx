@@ -39,7 +39,7 @@ export default async function ProductPage({ params }: { params: { id: string } }
         <ProductSources productId={product.id} productUnit={product.unit} sources={product.sources} options={linkable} editable={editable} />
         <ProductForm
           mode="edit" id={product.id} categories={categories} editable={editable} slugLocked={!!product.publishedAt}
-          initial={{ name: product.name, slug: product.slug, categoryId: product.categoryId, price: product.price, priceOnRequest: product.priceOnRequest, unit: product.unit, badge: product.badge, description: product.description, lowStockThreshold: product.lowStockThreshold }}
+          initial={{ name: product.name, slug: product.slug, categoryId: product.categoryId, price: product.price, priceOnRequest: product.priceOnRequest, unit: product.unit, badge: product.badge, description: product.description, lowStockThreshold: product.lowStockThreshold, deliverySize: product.deliverySize }}
         />
       </div>
     </>
