@@ -4,6 +4,9 @@ import Link from "next/link";
 import { Plus } from "lucide-react";
 import { DashboardTopbar } from "@/components/layout/DashboardTopbar";
 import { StatusBadge } from "@/components/ui/StatusBadge";
+import { getCurrentFarmId } from "@/lib/data/current-farm";
+import { getStockRules } from "@/lib/data/repositories/harvest-stock";
+import { StockRules } from "@/components/harvests/HarvestStock";
 import { getAllHarvests } from "@/lib/data/repositories/harvests";
 
 export const metadata: Metadata = { title: "Harvests" };
@@ -11,6 +14,8 @@ export const metadata: Metadata = { title: "Harvests" };
 export default async function HarvestsPage() {
   const access = await getAccess();
   const harvests = await getAllHarvests();
+  const farmId = await getCurrentFarmId();
+  const rules = farmId ? await getStockRules(farmId) : [];
 
   return (
     <>
@@ -59,6 +64,7 @@ export default async function HarvestsPage() {
             </tbody>
           </table>
         </div>
+        <StockRules rules={rules} canEdit={can(access, "inventory.adjust")} />
       </div>
     </>
   );
