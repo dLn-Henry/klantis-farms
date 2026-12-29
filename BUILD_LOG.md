@@ -521,6 +521,14 @@ Note: this sandbox's Postgres install and the cloned repo do not persist between
 - A harvest enters stock once. "Added to Inventory" can no longer be set directly.
 - Harvests approved earlier are not added retroactively; add them from their page.
 
+## Phase 4: traceability (migration 0034)
+
+- A batch is created when a harvest enters stock; private until someone with
+  `harvests.approve` publishes it. The public function returns no quantities, names or costs.
+- A pack is tied to a batch only by its printed QR label. Product pages say "recent
+  harvests supplying this product", never "your item came from".
+- Not built: livestock and egg batches, processing/packing dates, order-to-batch allocation.
+
 ## Status: real vs mock
 
 **Real (Supabase, RLS-backed, tested)**: posts (blog), animals, audit-log, crop-cycles, customers, equipment, fields, finance, harvests, inventory, orders, suppliers, tasks, users (team), vet-reports.

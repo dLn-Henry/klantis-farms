@@ -42,7 +42,7 @@ and a live test against a real Postgres all exist (see BUILD_LOG.md).
       real test-mode payment works. Scope: Cart, checkout, order creation
       with stock reservation, verified idempotent webhook, pickup/delivery,
       customer account + tracking, receipts.
-- [ ] **Phase 4 - Traceability.** Production batches, public
+- [x] **Phase 4 - Traceability.** Production batches, public
       `/traceability/[batch]`, QR codes.
 - [ ] **Phase 5 - Record depth.** Animal events/weights/vaccinations, crop
       activities, groups, documents, reports + export, real analytics.

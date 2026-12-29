@@ -18,6 +18,7 @@ expected_tables(name) as (values
     ('delivery_settings'),
     ('customer_addresses'),
     ('vouchers'),
+    ('harvest_batches'),
     ('harvest_stock_rules'),
     ('product_reviews'),
     ('return_requests'),
@@ -100,6 +101,8 @@ expected_functions(sig) as (values
     ('place_order(p_items jsonb, p_address uuid, p_option text, p_station uuid, p_notes text)'),
     ('get_delivery_options(p_items jsonb, p_region text, p_city text)'),
     ('get_my_delivery(p_order uuid)'),
+    ('get_public_batch(p_code text)'),
+    ('get_public_product_batches(p_product uuid)'),
     ('add_harvest_to_stock(p_harvest uuid, p_item uuid, p_quantity numeric, p_remember boolean)'),
     ('choose_pay_on_delivery(p_order uuid)'),
     ('record_cod_collection(p_order uuid, p_method text, p_note text)'),
@@ -435,7 +438,7 @@ problems as (
     from pg_proc p join pg_namespace n on n.oid = p.pronamespace
     where n.nspname = 'public' and p.prosecdef and p.prorettype <> 'trigger'::regtype
       and has_function_privilege('anon', p.oid, 'execute')
-      and p.proname not in ('is_farm_member', 'has_farm_role', 'has_permission', 'is_platform_admin', 'is_assigned_animal', 'is_task_assignee', 'get_public_products', 'get_public_categories', 'get_checkout_options', 'get_delivery_options', 'get_public_variants', 'get_public_deals', 'get_checkout_rules', 'get_product_reviews', 'get_rating_summaries')
+      and p.proname not in ('is_farm_member', 'has_farm_role', 'has_permission', 'is_platform_admin', 'is_assigned_animal', 'is_task_assignee', 'get_public_products', 'get_public_categories', 'get_checkout_options', 'get_delivery_options', 'get_public_batch', 'get_public_product_batches', 'get_public_variants', 'get_public_deals', 'get_checkout_rules', 'get_product_reviews', 'get_rating_summaries')
 )
 select kind, detail from problems
 union all

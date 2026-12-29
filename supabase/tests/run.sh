@@ -100,5 +100,8 @@ PGOPTIONS="$SAFE" run_suite klantis_test32 tests/harness.sql tests/0032_marketpl
 echo "### suite 0033"; build klantis_test33 0033
 for s in 0022 0023 0027 0028 0029; do psql -q -v ON_ERROR_STOP=1 -d klantis_test33 -f tests/${s}_seed.sql; done
 PGOPTIONS="$SAFE" run_suite klantis_test33 tests/harness.sql tests/0033_harvest_stock.test.sql | tee /tmp/r33.txt
-cat /tmp/r33.txt /tmp/r32.txt /tmp/r31.txt /tmp/r18.txt /tmp/r19.txt /tmp/r20.txt /tmp/r21.txt /tmp/r22.txt /tmp/r23.txt /tmp/r24.txt /tmp/r25.txt /tmp/r26.txt /tmp/r27.txt /tmp/r28.txt /tmp/r29.txt > /tmp/klantis_test_results.txt
+echo "### suite 0034"; build klantis_test34 0034
+for s in 0022 0023 0027 0028 0029; do psql -q -v ON_ERROR_STOP=1 -d klantis_test34 -f tests/${s}_seed.sql; done
+PGOPTIONS="$SAFE" run_suite klantis_test34 tests/harness.sql tests/0034_traceability.test.sql | tee /tmp/r34.txt
+cat /tmp/r34.txt /tmp/r33.txt /tmp/r32.txt /tmp/r31.txt /tmp/r18.txt /tmp/r19.txt /tmp/r20.txt /tmp/r21.txt /tmp/r22.txt /tmp/r23.txt /tmp/r24.txt /tmp/r25.txt /tmp/r26.txt /tmp/r27.txt /tmp/r28.txt /tmp/r29.txt > /tmp/klantis_test_results.txt
 echo "TOTAL: PASS=$(grep -c '^PASS' /tmp/klantis_test_results.txt) FAIL=$(grep -c '^FAIL' /tmp/klantis_test_results.txt || true)"

@@ -8,6 +8,7 @@ import { getHarvestById } from "@/lib/data/repositories/harvests";
 import { getCropCycleById } from "@/lib/data/repositories/crop-cycles";
 import { getAllInventoryItems } from "@/lib/data/repositories/inventory";
 import { getRuleForHarvest } from "@/lib/data/repositories/harvest-stock";
+import { BatchPanel } from "@/components/harvests/BatchPanel";
 import { AddToStockForm } from "@/components/harvests/HarvestStock";
 import { DecisionControls } from "@/components/approvals/DecisionControls";
 import { ApprovalHistory } from "@/components/approvals/ApprovalHistory";
@@ -39,6 +40,8 @@ export default async function HarvestDetailPage({ params }: Props) {
 
   const stock = await getRuleForHarvest(params.id);
   const { data: produce } = await createClient().from("inventory_items").select("id, name, unit").eq("farm_id", stock?.farmId ?? "").eq("category", "Produce").order("name");
+
+  const { data: batch } = await createClient().from("harvest_batches").select("id, code, is_public, show_activities, public_note").eq("harvest_id", params.id).maybeSingle();
 
   return (
     <>
@@ -116,6 +119,8 @@ export default async function HarvestDetailPage({ params }: Props) {
             </Link>
           )}
         </div>
+
+        {batch && <BatchPanel harvestId={params.id} batch={batch as never} canPublish={can(access, "harvests.approve")} />}
 
         <ApprovalHistory events={history} />
       </div>

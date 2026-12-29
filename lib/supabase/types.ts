@@ -358,6 +358,12 @@ export type Database = {
         Update: Record<string, any>; // eslint-disable-line @typescript-eslint/no-explicit-any
         Relationships: [];
       };
+      harvest_batches: {
+        Row: Record<string, any>; // eslint-disable-line @typescript-eslint/no-explicit-any
+        Insert: Record<string, any>; // eslint-disable-line @typescript-eslint/no-explicit-any
+        Update: Record<string, any>; // eslint-disable-line @typescript-eslint/no-explicit-any
+        Relationships: [];
+      };
       vouchers: {
         Row: Record<string, any>; // eslint-disable-line @typescript-eslint/no-explicit-any
         Insert: Record<string, any>; // eslint-disable-line @typescript-eslint/no-explicit-any
@@ -604,6 +610,8 @@ export type Database = {
       finish_message: { Args: { p_id: string; p_ok: boolean; p_error: string }; Returns: unknown };
       get_my_order_extras: { Args: { p_order: string }; Returns: unknown };
       add_harvest_to_stock: { Args: { p_harvest: string; p_item: string; p_quantity: number; p_remember: boolean }; Returns: undefined };
+      get_public_batch: { Args: { p_code: string }; Returns: unknown };
+      get_public_product_batches: { Args: { p_product: string }; Returns: unknown };
       get_public_products: {
         Args: { p_category?: string | null; p_slug?: string | null };
         Returns: {
