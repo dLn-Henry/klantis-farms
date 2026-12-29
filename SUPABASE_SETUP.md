@@ -284,6 +284,10 @@ Run `0034_traceability.sql`, then `verify_schema.sql`, then deploy. Publish a ba
 harvest page, then use **Print QR labels**. `NEXT_PUBLIC_SITE_URL` must be your real address
 before printing, because it is written into the codes.
 
+## If verify_schema reports blog_posts.featured_image_* as missing
+
+Migration 0020 never ran. Do not run it late; run `0035_repair_0020.sql` instead.
+
 ## What's connected vs. still mock
 
 See **`BUILD_LOG.md` -> "Status: real vs mock"** -- it is the maintained,
