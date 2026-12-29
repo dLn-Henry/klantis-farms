@@ -20,6 +20,8 @@ type OrderRow = {
   payment_status: string;
   status: string;
   needs_attention?: string | null;
+  total?: number | null;
+  refunded_amount?: number | null;
 };
 
 type OrderItemRow = {
@@ -75,6 +77,8 @@ async function attachItemsAndCustomers(
     paymentStatus: row.payment_status as Order["paymentStatus"],
     status: row.status as Order["status"],
     needsAttention: !!row.needs_attention,
+    total: row.total == null ? undefined : Number(row.total),
+    refunded: Number(row.refunded_amount ?? 0),
   }));
 }
 
@@ -83,7 +87,7 @@ export async function getAllOrders(): Promise<Order[]> {
   await supabase.rpc("expire_stale_orders");      // unpaid for 24h -> cancelled
   const { data, error } = await supabase
     .from("orders")
-    .select("id, order_number, customer_id, order_date, delivery_method, delivery_fee, address, payment_status, status, needs_attention")
+    .select("id, order_number, customer_id, order_date, delivery_method, delivery_fee, address, payment_status, status, needs_attention, total, refunded_amount")
     .order("order_date", { ascending: false });
 
   if (error) throw error;
@@ -94,7 +98,7 @@ export async function getOrderById(id: string): Promise<Order | undefined> {
   const supabase = createClient();
   const { data, error } = await supabase
     .from("orders")
-    .select("id, order_number, customer_id, order_date, delivery_method, delivery_fee, address, payment_status, status, needs_attention")
+    .select("id, order_number, customer_id, order_date, delivery_method, delivery_fee, address, payment_status, status, needs_attention, total, refunded_amount")
     .eq("id", id)
     .single();
 
