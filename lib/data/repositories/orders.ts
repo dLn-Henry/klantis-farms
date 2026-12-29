@@ -20,6 +20,8 @@ type OrderRow = {
   payment_status: string;
   status: string;
   needs_attention?: string | null;
+  total?: number | null;
+  refunded_amount?: number | null;
 };
 
 type OrderItemRow = {
@@ -75,6 +77,8 @@ async function attachItemsAndCustomers(
     paymentStatus: row.payment_status as Order["paymentStatus"],
     status: row.status as Order["status"],
     needsAttention: !!row.needs_attention,
+    total: row.total == null ? undefined : Number(row.total),
+    refunded: Number(row.refunded_amount ?? 0),
   }));
 }
 
@@ -83,7 +87,7 @@ export async function getAllOrders(): Promise<Order[]> {
   await supabase.rpc("expire_stale_orders");      // unpaid for 24h -> cancelled
   const { data, error } = await supabase
     .from("orders")
-    .select("id, order_number, customer_id, order_date, delivery_method, delivery_fee, address, payment_status, status, needs_attention")
+    .select("id, order_number, customer_id, order_date, delivery_method, delivery_fee, address, payment_status, status, needs_attention, total, refunded_amount")
     .order("order_date", { ascending: false });
 
   if (error) throw error;
@@ -94,7 +98,7 @@ export async function getOrderById(id: string): Promise<Order | undefined> {
   const supabase = createClient();
   const { data, error } = await supabase
     .from("orders")
-    .select("id, order_number, customer_id, order_date, delivery_method, delivery_fee, address, payment_status, status, needs_attention")
+    .select("id, order_number, customer_id, order_date, delivery_method, delivery_fee, address, payment_status, status, needs_attention, total, refunded_amount")
     .eq("id", id)
     .single();
 
@@ -106,11 +110,13 @@ export async function getOrderById(id: string): Promise<Order | undefined> {
 /** Everything the 0029 columns and tables add to one order. Staff only: RLS requires orders.view. */
 export async function getOrderExtras(id: string) {
   const supabase = createClient();
-  const [order, events, payments] = await Promise.all([
-    supabase.from("orders").select("total, subtotal, contact_name, contact_phone, notes, needs_attention, paid_at, contact_phone2, delivery_details, pickup_code, eta_from, eta_to").eq("id", id).maybeSingle(),
+  const [order, events, payments, returns, messages] = await Promise.all([
+    supabase.from("orders").select("total, subtotal, contact_name, contact_phone, notes, needs_attention, paid_at, contact_phone2, delivery_details, pickup_code, eta_from, eta_to, payment_method, discount, voucher_code, refunded_amount").eq("id", id).maybeSingle(),
     supabase.from("order_events").select("id, event, note, created_at").eq("order_id", id).order("seq"),
     supabase.from("payments").select("id, reference, provider, amount_minor, status, channel, note, created_at").eq("order_id", id).order("created_at"),
+    supabase.from("return_requests").select("*").eq("order_id", id).order("created_at"),
+    supabase.from("customer_messages").select("id, channel, status, body").eq("order_id", id).order("created_at"),
   ]);
   if (order.error || events.error || payments.error) throw new Error("Couldn't load this order.");
-  return { order: order.data, events: events.data ?? [], payments: payments.data ?? [] };
+  return { order: order.data, events: events.data ?? [], payments: payments.data ?? [], returns: returns.data ?? [], messages: messages.data ?? [] };
 }

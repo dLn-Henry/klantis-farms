@@ -16,7 +16,7 @@ export default async function DeliveryPage() {
   const [stations, zones, settings] = await Promise.all([
     db.from("pickup_stations").select("*").eq("farm_id", farm).order("region").order("city"),
     db.from("delivery_zones").select("*").eq("farm_id", farm).order("region").order("city"),
-    db.from("delivery_settings").select("free_over").eq("farm_id", farm).maybeSingle(),
+    db.from("delivery_settings").select("*").eq("farm_id", farm).maybeSingle(),
   ]);
   return (
     <>
@@ -26,7 +26,7 @@ export default async function DeliveryPage() {
         <p className="text-sm text-ink-soft mt-0.5 mb-6">Customers only see what you set up here. A parcel is charged at the size of its largest item; set each product&apos;s size on its product page.</p>
         {stations.error || zones.error
           ? <p role="alert" className="text-sm font-semibold">Couldn&apos;t load delivery settings. Has migration 0031 been run?</p>
-          : <DeliveryManager stations={(stations.data ?? []) as never} zones={(zones.data ?? []) as never} freeOver={settings.data?.free_over ?? null} />}
+          : <DeliveryManager stations={(stations.data ?? []) as never} zones={(zones.data ?? []) as never} freeOver={settings.data?.free_over ?? null} cod={!!settings.data?.cod_enabled} codMax={settings.data?.cod_max ?? null} returnDays={settings.data?.return_days ?? 7} />}
       </div>
     </>
   );

@@ -169,7 +169,13 @@ t("client components found", clientFiles.length > 10);
 t("no client component imports the admin client, Paystack or payments code", clientFiles.every((f) => !/lib\/supabase\/admin|lib\/paystack|lib\/payments/.test(read(f))), clientFiles.filter((f) => /lib\/supabase\/admin|lib\/paystack|lib\/payments/.test(read(f))).join());
 t("the secret keys are never exposed as NEXT_PUBLIC_", sources.every((f) => !/NEXT_PUBLIC_(PAYSTACK|SUPABASE_SERVICE)/.test(read(f))));
 t("only server files read the secret key", sources.filter((f) => /PAYSTACK_SECRET_KEY|SUPABASE_SERVICE_ROLE_KEY/.test(read(f))).every((f) => !clientFiles.includes(f)));
-t("the admin client is used only by the payments code", sources.filter((f) => /lib\/supabase\/admin/.test(read(f)) && !/lib\/supabase\/admin\.ts$/.test(f)).every((f) => /lib\/payments\.ts$/.test(f)), sources.filter((f) => /lib\/supabase\/admin/.test(read(f))).join());
+t("the admin client is used only by payments and messaging", sources.filter((f) => /lib\/supabase\/admin/.test(read(f)) && !/lib\/supabase\/admin\.ts$/.test(f)).every((f) => /lib\/(payments|messaging)\.ts$/.test(f)), sources.filter((f) => /lib\/supabase\/admin/.test(read(f))).join());
 t("the webhook verifies the signature before doing anything", (() => { const s = read(path.join(root, "app/api/webhooks/paystack/route.ts")); return s.indexOf("verifyPaystackSignature") > -1 && s.indexOf("verifyPaystackSignature") < s.indexOf("settlePaymentByReference"); })());
 t("the webhook never reads an amount from the request", !/\.amount\b|\["amount"\]|data\.amount|amountMinor/.test(read(path.join(root, "app/api/webhooks/paystack/route.ts"))));
+{
+  const env = { BREVO_API_KEY: "k", MAIL_FROM: "a@b.co" };
+  const m = await import("../lib/messaging-core");
+  t("only configured channels are sent", m.configuredChannels(env).join() === "email" && m.configuredChannels({}).length === 0);
+  t("Ghana numbers are sent in 233 form", m.smsNumber("024 123 4567") === "233241234567" && m.smsNumber("+233241234567") === "233241234567");
+}
 process.exit(fails ? 1 : 0);

@@ -44,8 +44,11 @@ export async function getSalesByProduct() {
   const totals: Record<string, number> = {};
   for (const order of orders) {
     if (order.paymentStatus !== "Paid") continue;      // unpaid and refunded orders are not sales
+    // share a voucher or partial refund across the lines so sales add up to money kept
+    const goods = order.items.reduce((n, i) => n + i.quantity * i.unitPrice, 0);
+    const kept = goods > 0 ? Math.max(0, Math.min(1, (orderTotal(order) - order.deliveryFee - (order.refunded ?? 0)) / goods)) : 0;
     for (const item of order.items) {
-      totals[item.name] = (totals[item.name] ?? 0) + item.quantity * item.unitPrice;
+      totals[item.name] = (totals[item.name] ?? 0) + item.quantity * item.unitPrice * kept;
     }
   }
   return Object.entries(totals)
@@ -62,5 +65,5 @@ export async function getOrdersByStatus() {
 
 export async function getTotalOrderRevenue() {
   const orders = await getAllOrders();
-  return orders.filter((o) => o.paymentStatus === "Paid").reduce((sum, o) => sum + orderTotal(o), 0);
+  return orders.filter((o) => o.paymentStatus === "Paid").reduce((sum, o) => sum + orderTotal(o) - (o.refunded ?? 0), 0);
 }

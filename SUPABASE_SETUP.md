@@ -254,6 +254,25 @@ In the Paystack dashboard:
    one can check out. To offer collection at the farm, add the farm as a station with fee 0.
 5. On each product, set its parcel size (all start as Small).
 
+## About migration 0032 (marketplace features)
+
+Run `0032_marketplace.sql`, then `verify_schema.sql`, then deploy the new code.
+
+- **Dashboard -> Delivery:** tick "Allow pay on delivery" if you want it, set its limit and the
+  return period (default 7 days).
+- **Dashboard -> Vouchers** and **Reviews** are new. Flash sales and product options are set on
+  each product.
+- **Messages (optional).** Add in Vercel:
+
+| Name | Value |
+|---|---|
+| `BREVO_API_KEY` | Brevo API key (email) |
+| `MAIL_FROM` | A sender address verified in Brevo |
+| `ARKESEL_API_KEY` | Arkesel API key (SMS, paid per message) |
+| `SMS_SENDER_ID` | Sender name registered with Arkesel (max 11 characters) |
+| `SUPABASE_SERVICE_ROLE_KEY` | Needed to send (already set for payments) |
+| `CRON_SECRET` | Any long random text; protects the daily retry |
+
 ## What's connected vs. still mock
 
 See **`BUILD_LOG.md` -> "Status: real vs mock"** -- it is the maintained,

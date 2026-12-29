@@ -21,6 +21,9 @@ export type Order = {
   paymentStatus: PaymentStatus;
   status: OrderStatus;
   needsAttention?: boolean;
+  /** What was charged (after any voucher), and what has been given back. */
+  total?: number;
+  refunded?: number;
 };
 
 export const orders: Order[] = [
@@ -108,5 +111,5 @@ export function orderSubtotal(order: Order): number {
 }
 
 export function orderTotal(order: Order): number {
-  return orderSubtotal(order) + order.deliveryFee;
+  return order.total ?? orderSubtotal(order) + order.deliveryFee;
 }

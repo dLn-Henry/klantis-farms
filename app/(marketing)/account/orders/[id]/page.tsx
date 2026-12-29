@@ -2,6 +2,8 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { StatusBadge } from "@/components/ui/StatusBadge";
+import { ReturnForm } from "@/components/shop/ReturnForm";
+import { ReviewLink } from "@/components/shop/ReviewLink";
 import { OrderActions } from "@/components/shop/OrderActions";
 import { PrintButton } from "@/components/shop/PrintButton";
 import { createClient } from "@/lib/supabase/server";
@@ -40,17 +42,26 @@ const HOLD_PAYMENT = ["pending", "mismatch", "duplicate", "error", "unknown_refe
 const time = (iso: string) => new Date(iso).toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit", timeZone: "Africa/Accra" });
 const money = (n: number) => formatMoney(toMinor(n));
 
-export default async function MyOrderPage({ params, searchParams }: { params: { id: string }; searchParams: { payment?: string } }) {
+export default async function MyOrderPage({ params, searchParams }: { params: { id: string }; searchParams: { payment?: string; problem?: string } }) {
   if (!/^[0-9a-f-]{36}$/i.test(params.id)) notFound();
   const db = createClient();
-  const [{ data }, { data: delivery }, site] = await Promise.all([
-    db.rpc("get_my_order", { p_order: params.id }), db.rpc("get_my_delivery", { p_order: params.id }), getSiteContent(),
+  const [{ data }, { data: delivery }, { data: extra }, site] = await Promise.all([
+    db.rpc("get_my_order", { p_order: params.id }), db.rpc("get_my_delivery", { p_order: params.id }),
+    db.rpc("get_my_order_extras", { p_order: params.id }), getSiteContent(),
   ]);
   if (!data) notFound();
   const o = data as unknown as MyOrder;
   const d = (delivery ?? null) as { station: Record<string, string> | null; eta_from: string | null; eta_to: string | null; pickup_code: string | null } | null;
 
+  const x = (extra ?? null) as unknown as {
+    payment_method: string; discount: number; voucher_code: string | null; refunded_amount: number; pickup_code: string | null;
+    items: { id: string; product_id: string | null; name: string; quantity: number }[];
+    return: { status: string; amount: number; note: string | null } | null; return_until: string | null;
+  } | null;
+  const cod = x?.payment_method === "OnDelivery";
   const unpaid = o.status === "Pending" && o.payment_status === "Pending Payment";
+  const canReturn = o.status === "Delivered" && o.payment_status === "Paid" && (!x?.return || x.return.status === "Rejected")
+    && !!x?.return_until && new Date(x.return_until) > new Date();
   const banner = searchParams.payment ? BANNERS[searchParams.payment] : undefined;
   // Once paid, an old "not received" banner in the address bar would be wrong.
   const showBanner = banner && (unpaid || ["confirmed", "already_confirmed", "duplicate"].includes(searchParams.payment!));
@@ -90,7 +101,7 @@ export default async function MyOrderPage({ params, searchParams }: { params: { 
             <p>{d.station.address}, {d.station.city}{d.station.landmark && ` (${d.station.landmark})`}</p>
             <p className="text-ink-soft">{d.station.opening_hours}{d.station.phone && ` · ${d.station.phone}`}</p>
             {d.station.map_url && <a href={d.station.map_url} target="_blank" rel="noopener noreferrer" className="text-green font-bold text-xs">Open map</a>}
-            {d.pickup_code && <p className="mt-2">Collection code: <b className="text-lg tracking-widest">{d.pickup_code}</b></p>}
+            {x?.pickup_code && <p className="mt-2">Collection code: <b className="text-lg tracking-widest">{x.pickup_code}</b></p>}
           </div>
         )}
         <ul className="text-sm divide-y divide-border border-y border-border">
@@ -104,7 +115,10 @@ export default async function MyOrderPage({ params, searchParams }: { params: { 
         <div className="text-sm space-y-1 mt-3">
           <p className="flex justify-between"><span>Subtotal</span><span>{money(o.subtotal)}</span></p>
           <p className="flex justify-between"><span>Delivery</span><span>{money(o.delivery_fee)}</span></p>
+          {!!x && Number(x.discount) > 0 && <p className="flex justify-between text-green"><span>Voucher {x.voucher_code}</span><span>-{money(x.discount)}</span></p>}
           <p className="flex justify-between font-extrabold text-base"><span>Total</span><span>{money(o.total)}</span></p>
+          {cod && o.payment_status === "Pending Payment" && <p className="font-semibold">Pay on {o.delivery_method === "Pickup" ? "collection" : "delivery"}.</p>}
+          {!!x && Number(x.refunded_amount) > 0 && <p className="flex justify-between"><span>Refunded</span><span>{money(x.refunded_amount)}</span></p>}
         </div>
 
         <div className="text-sm mt-5 grid sm:grid-cols-2 gap-4">
@@ -133,6 +147,16 @@ export default async function MyOrderPage({ params, searchParams }: { params: { 
           <OrderActions orderId={o.id} canPay={canPay} />
         </>
       )}
+      {searchParams.problem && unpaid && !cod && <p role="alert" className="text-sm font-semibold text-[#C62828] print:hidden">{searchParams.problem === "voucher" ? "Your voucher couldn't be applied, so no payment was taken. You can pay the full price below or cancel this order." : "Pay on delivery couldn't be set up for this order. Pay online below or cancel it."}</p>}
+      {cod && o.status === "Confirmed" && o.payment_status === "Pending Payment" && <OrderActions orderId={o.id} canPay={false} />}
+
+      {o.status === "Delivered" && x && (
+        <p className="text-sm print:hidden">Rate what you bought: {x.items.filter((i) => i.product_id).map((i) => <ReviewLink key={i.id} productId={i.product_id!} name={i.name} />)}</p>
+      )}
+      {x?.return && (
+        <p className="text-sm bg-mist rounded-md px-4 py-3 print:hidden"><b>Return {x.return.status.toLowerCase()}</b> ({money(x.return.amount)}){x.return.note && `. ${x.return.note}`}</p>
+      )}
+      {canReturn && <ReturnForm orderId={o.id} items={x!.items.map((i) => ({ id: i.id, name: i.name, quantity: Number(i.quantity) }))} />}
       {o.payment_status === "Paid" && <PrintButton />}
     </section>
   );

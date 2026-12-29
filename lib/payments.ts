@@ -1,11 +1,12 @@
 // SERVER ONLY. Verifies a payment with Paystack and records it through the database.
 import { createAdminClient } from "@/lib/supabase/admin";
+import { dispatchMessages } from "@/lib/messaging";
 import { verifyTransaction } from "@/lib/paystack";
 import { settleReference, type SettleResult } from "@/lib/payments-core";
 
 export async function settlePaymentByReference(reference: string): Promise<SettleResult> {
   const admin = createAdminClient();
-  return settleReference(reference, {
+  const result = await settleReference(reference, {
     verify: (ref) => verifyTransaction(ref),
     confirm: async (a) => {
       const { data, error } = await admin.rpc("confirm_payment", {
@@ -19,6 +20,8 @@ export async function settlePaymentByReference(reference: string): Promise<Settl
       if (error) throw new Error("Couldn't record the failed payment.");
     },
   });
+  await dispatchMessages();
+  return result;
 }
 
 /** For the return page: which order does this payment belong to? (looked up with the server key) */

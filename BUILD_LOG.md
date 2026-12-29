@@ -497,6 +497,22 @@ Note: this sandbox's Postgres install and the cloned repo do not persist between
 - The flat `commerce.delivery_fee` settings are no longer used.
 - Not built: pay on delivery, vouchers, order emails/SMS, parcel tracking by rider.
 
+## Phase 3c: marketplace features (migration 0032)
+
+- Pay on delivery: off until enabled, optional order limit, 3 unpaid orders per customer.
+  Stock leaves at confirmation and returns on cancel. Only "record collection" marks it
+  delivered and paid.
+- Vouchers are applied once, before any payment exists. Flash sales price through
+  `effective_price()`, so an expired sale stops by itself. Product options are ordinary
+  products linked with `variant_of`, so stock, orders and delivery need no special case.
+- Reviews only from buyers with a delivered order; staff can hide or reply.
+- Returns: customer requests, staff approve, then record the refund (money is returned by
+  hand or in Paystack). Partial refunds are tracked in `orders.refunded_amount`.
+- Messages are queued by database triggers and sent by `lib/messaging.ts` (Brevo email,
+  Arkesel SMS), with a daily cron retry. Nothing is sent until the keys are set.
+- The test that banned ratings now requires them to come from verified buyers.
+- Not built: order-placed emails for unpaid orders, automatic Paystack refunds.
+
 ## Status: real vs mock
 
 **Real (Supabase, RLS-backed, tested)**: posts (blog), animals, audit-log, crop-cycles, customers, equipment, fields, finance, harvests, inventory, orders, suppliers, tasks, users (team), vet-reports.

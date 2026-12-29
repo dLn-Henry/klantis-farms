@@ -17,6 +17,10 @@ expected_tables(name) as (values
     ('pickup_stations'),
     ('delivery_settings'),
     ('customer_addresses'),
+    ('vouchers'),
+    ('product_reviews'),
+    ('return_requests'),
+    ('customer_messages'),
     ('payments'),
     ('product_images'),
     ('product_inventory_sources'),
@@ -95,6 +99,17 @@ expected_functions(sig) as (values
     ('place_order(p_items jsonb, p_address uuid, p_option text, p_station uuid, p_notes text)'),
     ('get_delivery_options(p_items jsonb, p_region text, p_city text)'),
     ('get_my_delivery(p_order uuid)'),
+    ('choose_pay_on_delivery(p_order uuid)'),
+    ('record_cod_collection(p_order uuid, p_method text, p_note text)'),
+    ('quote_voucher(p_code text, p_subtotal numeric, p_fee numeric)'),
+    ('apply_voucher(p_order uuid, p_code text)'),
+    ('submit_review(p_product uuid, p_rating integer, p_title text, p_body text)'),
+    ('moderate_review(p_id uuid, p_hidden boolean, p_reply text)'),
+    ('request_return(p_order uuid, p_reason text, p_details text, p_items jsonb)'),
+    ('decide_return(p_id uuid, p_action text, p_note text, p_restock boolean)'),
+    ('claim_messages(p_channels text[], p_limit integer)'),
+    ('finish_message(p_id uuid, p_ok boolean, p_error text)'),
+    ('get_my_order_extras(p_order uuid)'),
     ('recalc_order_totals()'),
     ('record_manual_payment(p_order uuid, p_method text, p_note text)'),
     ('record_refund(p_order uuid, p_reason text, p_restock boolean)'),
@@ -418,7 +433,7 @@ problems as (
     from pg_proc p join pg_namespace n on n.oid = p.pronamespace
     where n.nspname = 'public' and p.prosecdef and p.prorettype <> 'trigger'::regtype
       and has_function_privilege('anon', p.oid, 'execute')
-      and p.proname not in ('is_farm_member', 'has_farm_role', 'has_permission', 'is_platform_admin', 'is_assigned_animal', 'is_task_assignee', 'get_public_products', 'get_public_categories', 'get_checkout_options', 'get_delivery_options')
+      and p.proname not in ('is_farm_member', 'has_farm_role', 'has_permission', 'is_platform_admin', 'is_assigned_animal', 'is_task_assignee', 'get_public_products', 'get_public_categories', 'get_checkout_options', 'get_delivery_options', 'get_public_variants', 'get_public_deals', 'get_checkout_rules', 'get_product_reviews', 'get_rating_summaries')
 )
 select kind, detail from problems
 union all

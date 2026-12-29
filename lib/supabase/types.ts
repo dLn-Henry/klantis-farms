@@ -352,6 +352,30 @@ export type Database = {
         Update: Partial<Database["public"]["Tables"]["product_categories"]["Row"]>;
         Relationships: [];
       };
+      vouchers: {
+        Row: Record<string, any>; // eslint-disable-line @typescript-eslint/no-explicit-any
+        Insert: Record<string, any>; // eslint-disable-line @typescript-eslint/no-explicit-any
+        Update: Record<string, any>; // eslint-disable-line @typescript-eslint/no-explicit-any
+        Relationships: [];
+      };
+      product_reviews: {
+        Row: Record<string, any>; // eslint-disable-line @typescript-eslint/no-explicit-any
+        Insert: Record<string, any>; // eslint-disable-line @typescript-eslint/no-explicit-any
+        Update: Record<string, any>; // eslint-disable-line @typescript-eslint/no-explicit-any
+        Relationships: [];
+      };
+      return_requests: {
+        Row: Record<string, any>; // eslint-disable-line @typescript-eslint/no-explicit-any
+        Insert: Record<string, any>; // eslint-disable-line @typescript-eslint/no-explicit-any
+        Update: Record<string, any>; // eslint-disable-line @typescript-eslint/no-explicit-any
+        Relationships: [];
+      };
+      customer_messages: {
+        Row: Record<string, any>; // eslint-disable-line @typescript-eslint/no-explicit-any
+        Insert: Record<string, any>; // eslint-disable-line @typescript-eslint/no-explicit-any
+        Update: Record<string, any>; // eslint-disable-line @typescript-eslint/no-explicit-any
+        Relationships: [];
+      };
       pickup_stations: {
         Row: Record<string, any>; // eslint-disable-line @typescript-eslint/no-explicit-any
         Insert: Record<string, any>; // eslint-disable-line @typescript-eslint/no-explicit-any
@@ -380,7 +404,7 @@ export type Database = {
         Row: {
           id: string; farm_id: string; slug: string; sku: string; name: string; category_id: string | null;
           price: number; unit: string; status: string; badge: string | null;
-          description: string | null; price_on_request: boolean; low_stock_threshold: number; delivery_size: string; published_at: string | null;
+          description: string | null; price_on_request: boolean; low_stock_threshold: number; delivery_size: string; sale_price: number | null; sale_starts_at: string | null; sale_ends_at: string | null; variant_of: string | null; variant_label: string | null; published_at: string | null;
           created_at: string; updated_at: string;
         };
         Insert: Partial<Database["public"]["Tables"]["products"]["Row"]>;
@@ -432,7 +456,7 @@ export type Database = {
           subtotal: number; total: number; currency: string; contact_name: string | null; contact_phone: string | null;
           notes: string | null; needs_attention: string | null; paid_at: string | null;
           delivery_option: string | null; delivery_details: Record<string, string> | null; eta_from: string | null; eta_to: string | null;
-          contact_phone2: string | null; pickup_code: string | null;
+          contact_phone2: string | null; pickup_code: string | null; payment_method: string; discount: number; voucher_code: string | null; refunded_amount: number;
         };
         Insert: Partial<Database["public"]["Tables"]["orders"]["Row"]>;
         Update: Partial<Database["public"]["Tables"]["orders"]["Row"]>;
@@ -556,6 +580,23 @@ export type Database = {
       expire_stale_orders: { Args: Record<string, never>; Returns: undefined };
       get_delivery_options: { Args: { p_items: unknown; p_region: string; p_city?: string }; Returns: unknown };
       get_my_delivery: { Args: { p_order: string }; Returns: unknown };
+      get_public_variants: { Args: Record<string, never>; Returns: unknown };
+      get_public_deals: { Args: Record<string, never>; Returns: unknown };
+      get_checkout_rules: { Args: Record<string, never>; Returns: unknown };
+      get_rating_summaries: { Args: Record<string, never>; Returns: unknown };
+      get_product_reviews: { Args: { p_product: string }; Returns: unknown };
+      can_review: { Args: { p_product: string }; Returns: unknown };
+      submit_review: { Args: { p_product: string; p_rating: number; p_title: string; p_body: string }; Returns: unknown };
+      moderate_review: { Args: { p_id: string; p_hidden: boolean; p_reply: string }; Returns: unknown };
+      quote_voucher: { Args: { p_code: string; p_subtotal: number; p_fee: number }; Returns: unknown };
+      apply_voucher: { Args: { p_order: string; p_code: string }; Returns: unknown };
+      choose_pay_on_delivery: { Args: { p_order: string }; Returns: unknown };
+      record_cod_collection: { Args: { p_order: string; p_method: string; p_note: string }; Returns: unknown };
+      request_return: { Args: { p_order: string; p_reason: string; p_details: string; p_items: unknown }; Returns: unknown };
+      decide_return: { Args: { p_id: string; p_action: string; p_note: string; p_restock: boolean }; Returns: unknown };
+      claim_messages: { Args: { p_channels: string[]; p_limit: number }; Returns: unknown };
+      finish_message: { Args: { p_id: string; p_ok: boolean; p_error: string }; Returns: unknown };
+      get_my_order_extras: { Args: { p_order: string }; Returns: unknown };
       get_public_products: {
         Args: { p_category?: string | null; p_slug?: string | null };
         Returns: {

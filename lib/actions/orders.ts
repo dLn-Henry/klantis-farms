@@ -2,6 +2,7 @@
 
 import { revalidatePath } from "next/cache";
 import { createClient } from "@/lib/supabase/server";
+import { dispatchMessages } from "@/lib/messaging";
 import { friendlyDbError } from "@/lib/actions/errors";
 
 export type OrderStatus =
@@ -46,6 +47,7 @@ export async function updateOrderStatus(
   if (!data?.length) {
     return { success: false, error: "You don't have permission to change this order." };
   }
+  await dispatchMessages();
 
   revalidatePath(`/dashboard/orders/${orderId}`);
   revalidatePath("/dashboard/orders");
@@ -53,7 +55,8 @@ export async function updateOrderStatus(
   return { success: true };
 }
 
-function refresh(orderId: string) {
+async function refresh(orderId: string) {
+  await dispatchMessages();
   revalidatePath(`/dashboard/orders/${orderId}`);
   revalidatePath("/dashboard/orders");
 }
@@ -61,13 +64,27 @@ function refresh(orderId: string) {
 export async function recordManualPayment(orderId: string, method: string, note: string): Promise<UpdateOrderStatusResult> {
   const { error } = await createClient().rpc("record_manual_payment", { p_order: orderId, p_method: method, p_note: note });
   if (error) return { success: false, error: friendlyDbError(error) };
-  refresh(orderId);
+  await refresh(orderId);
   return { success: true };
 }
 
 export async function recordRefund(orderId: string, reason: string, restock: boolean): Promise<UpdateOrderStatusResult> {
   const { error } = await createClient().rpc("record_refund", { p_order: orderId, p_reason: reason, p_restock: restock });
   if (error) return { success: false, error: friendlyDbError(error) };
-  refresh(orderId);
+  await refresh(orderId);
+  return { success: true };
+}
+
+export async function recordCollection(orderId: string, method: string, note: string): Promise<UpdateOrderStatusResult> {
+  const { error } = await createClient().rpc("record_cod_collection", { p_order: orderId, p_method: method, p_note: note });
+  if (error) return { success: false, error: friendlyDbError(error) };
+  await refresh(orderId);
+  return { success: true };
+}
+
+export async function decideReturn(orderId: string, returnId: string, action: "approve" | "reject" | "refund", note: string, restock: boolean): Promise<UpdateOrderStatusResult> {
+  const { error } = await createClient().rpc("decide_return", { p_id: returnId, p_action: action, p_note: note, p_restock: restock });
+  if (error) return { success: false, error: friendlyDbError(error) };
+  await refresh(orderId);
   return { success: true };
 }

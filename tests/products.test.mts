@@ -89,12 +89,28 @@ for (const f of pub) {
   const src = fs.readFileSync(f, "utf8"); const rel = path.relative(root, f);
   if (/mock\/(products|categories)/.test(src)) t(`${rel} imports mock products/categories`, false);
   if (/prod-cart|Add to Cart/.test(src)) t(`${rel} has an Add to Cart button before checkout exists`, false);
-  if (/reviewCount|\.rating|fill-gold/.test(src)) t(`${rel} shows a rating`, false);
+  if (/rating=\{\s*[0-9]|\brating:\s*[0-9]+\.[0-9]|[0-9]\.[0-9]\s*\/\s*5/.test(src)) t(`${rel} has a hard-coded rating`, false);
 }
 t("no public page imports mock products or categories", !pub.some((f) => /mock\/(products|categories)/.test(fs.readFileSync(f, "utf8"))));
 t("no Add to Cart before checkout exists", !pub.some((f) => /prod-cart|Add to Cart/.test(fs.readFileSync(f, "utf8"))));
-t("no star ratings on public pages", !pub.some((f) => /reviewCount|\.rating|fill-gold/.test(fs.readFileSync(f, "utf8"))));
+// ratings are allowed now, but only real ones: from buyers who received the product
+const reviewSql = fs.readFileSync(path.join(root, "supabase/migrations/0032_marketplace.sql"), "utf8");
+t("a review needs a delivered order", /function can_review[\s\S]{0,400}o\.status = 'Delivered'/.test(reviewSql) && /if not can_review\(p_product\)/.test(reviewSql));
+t("clients cannot write reviews directly", reviewSql.includes("revoke all on product_reviews from anon, authenticated"));
+t("shop ratings come from the database summary", fs.readFileSync(path.join(root, "lib/data/repositories/public-catalog.ts"), "utf8").includes('rpc("get_rating_summaries")'));
 t("the mock product and category data is gone", !fs.existsSync(path.join(root, "lib/data/mock/products.ts")) && !fs.existsSync(path.join(root, "lib/data/mock/categories.ts")));
 const jsonLd = fs.readFileSync(path.join(root, "app/(marketing)/shop/[slug]/page.tsx"), "utf8");
 t("structured data escapes < so product text can't close the script tag", jsonLd.includes("/</g") && jsonLd.includes("u003c"));
+{
+  const { parseFilters, searchCatalog } = await import("../lib/catalog");
+  const p = (id: string, o: Record<string, unknown> = {}) => ({ id, slug: id, name: id, description: "", price: 10, priceOnRequest: false, unit: "kg", badge: "", categorySlug: "veg", categoryName: "Vegetables", stock: "In Stock" as const, available: null, images: [], wasPrice: null, saleEnds: null, rating: null, reviews: 0, parentId: null, variantLabel: null, fromPrice: 10, options: 0, ...o });
+  const all = [p("tomato"), p("tomato-big", { parentId: "tomato", price: 4, variantLabel: "crate" }), p("egg", { price: 30, categorySlug: "eggs", stock: "Out of Stock", rating: 5 }), p("goat", { priceOnRequest: true, price: 0 })];
+  const run = (q: Record<string, string>) => searchCatalog(all, parseFilters(q)).items.map((x) => x.id).join();
+  t("options are folded into their product", run({}) === "tomato,egg,goat");
+  t("search finds an option name", run({ q: "crate" }) === "tomato");
+  t("the card shows the cheapest option", searchCatalog(all, parseFilters({})).items[0].fromPrice === 4);
+  t("price, category and stock filters work", run({ max: "5" }) === "tomato" && run({ category: "eggs" }) === "egg" && !run({ stock: "1" }).includes("egg"));
+  t("sorting by price puts price-on-request last", run({ sort: "price_asc" }) === "tomato,egg,goat" && run({ sort: "price_desc" }) === "egg,tomato,goat");
+  t("rating filter and bad input", run({ rating: "4" }) === "egg" && parseFilters({ page: "-3", sort: "x", min: "abc" }).page === 1 && parseFilters({ sort: "x" }).sort === "newest");
+}
 process.exit(fails ? 1 : 0);
