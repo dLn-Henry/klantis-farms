@@ -7,6 +7,8 @@ import { StatusBadge } from "@/components/ui/StatusBadge";
 import { getHarvestById } from "@/lib/data/repositories/harvests";
 import { getCropCycleById } from "@/lib/data/repositories/crop-cycles";
 import { getAllInventoryItems } from "@/lib/data/repositories/inventory";
+import { getRuleForHarvest } from "@/lib/data/repositories/harvest-stock";
+import { AddToStockForm } from "@/components/harvests/HarvestStock";
 import { DecisionControls } from "@/components/approvals/DecisionControls";
 import { ApprovalHistory } from "@/components/approvals/ApprovalHistory";
 import { HarvestResubmitForm } from "@/components/approvals/ResubmitForms";
@@ -34,6 +36,9 @@ export default async function HarvestDetailPage({ params }: Props) {
   const mine = !!info && info.recordedBy === user?.id;
   const canDecide = !!info && info.status === "Recorded" && !mine && can(access, "harvests.approve");
   const canFix = !!info && info.status === "Changes Requested" && (mine || can(access, "harvests.edit"));
+
+  const stock = await getRuleForHarvest(params.id);
+  const { data: produce } = await createClient().from("inventory_items").select("id, name, unit").eq("farm_id", stock?.farmId ?? "").eq("category", "Produce").order("name");
 
   return (
     <>
@@ -68,6 +73,14 @@ export default async function HarvestDetailPage({ params }: Props) {
           <p className="text-sm mb-6 bg-[#FFF4E0] border border-[#F0D9A8] rounded-md px-4 py-3 whitespace-pre-wrap"><span className="font-bold">Reviewer&apos;s note: </span>{info.reviewNote}</p>
         )}
 
+        {stock?.status === "Recorded" && (
+          <p className="text-sm mb-3 text-ink-soft">{stock.rule
+            ? `Approving adds ${+(stock.quantity * stock.rule.factor).toFixed(3)} ${stock.rule.itemUnit} to ${stock.rule.item}.`
+            : "No stock rule for this crop and unit yet. After approval you can add it to stock here."}</p>
+        )}
+        {stock?.status === "Approved" && can(access, "harvests.approve") && !linkedItem && (
+          <AddToStockForm harvestId={params.id} quantity={stock.quantity} unit={stock.unit} items={produce ?? []} canRemember={can(access, "inventory.adjust")} />
+        )}
         {canDecide && <div className="mb-6"><DecisionControls entityType="harvest" entityId={params.id} /></div>}
         {info?.status === "Recorded" && !canDecide && (
           <p className="text-sm text-ink-soft mb-6">{mine ? "Waiting for someone else to approve this harvest." : "Waiting for someone with permission to approve this harvest."}</p>

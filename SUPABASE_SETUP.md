@@ -273,6 +273,11 @@ Run `0032_marketplace.sql`, then `verify_schema.sql`, then deploy the new code.
 | `SUPABASE_SERVICE_ROLE_KEY` | Needed to send (already set for payments) |
 | `CRON_SECRET` | Any long random text; protects the daily retry |
 
+## About migration 0033 (harvest to stock)
+
+Run `0033_harvest_stock.sql`, then `verify_schema.sql`, then deploy. Create a Produce item in
+Inventory for each crop; on the first approved harvest choose it and tick "automatically".
+
 ## What's connected vs. still mock
 
 See **`BUILD_LOG.md` -> "Status: real vs mock"** -- it is the maintained,

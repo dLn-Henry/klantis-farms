@@ -513,6 +513,14 @@ Note: this sandbox's Postgres install and the cloned repo do not persist between
 - The test that banned ratings now requires them to come from verified buyers.
 - Not built: order-placed emails for unpaid orders, automatic Paystack refunds.
 
+## Harvest to stock (migration 0033)
+
+- Rule per crop type and harvest unit: which stock item it feeds and how many stock units
+  per harvest unit. Approval applies it; without a rule an approver adds it by hand once
+  and can save the rule.
+- A harvest enters stock once. "Added to Inventory" can no longer be set directly.
+- Harvests approved earlier are not added retroactively; add them from their page.
+
 ## Status: real vs mock
 
 **Real (Supabase, RLS-backed, tested)**: posts (blog), animals, audit-log, crop-cycles, customers, equipment, fields, finance, harvests, inventory, orders, suppliers, tasks, users (team), vet-reports.
