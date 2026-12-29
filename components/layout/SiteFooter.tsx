@@ -15,6 +15,7 @@ const CUSTOMER_LINKS = [
   { label: "Contact Us", href: "/contact" },
   { label: "FAQ", href: "/faq" },
   { label: "Trust & Transparency", href: "/trust" },
+  { label: "Trace your food", href: "/traceability" },
   { label: "Privacy Policy", href: "/privacy" },
   { label: "Terms & Conditions", href: "/terms" },
 ];

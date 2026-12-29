@@ -34,6 +34,7 @@ export default async function ProductPage({ params }: Props) {
   const [all, reviews, { data: mayReview }] = await Promise.all([
     getListings(), getReviews(p.id), createClient().rpc("can_review", { p_product: p.id }),
   ]);
+  const { data: batches } = await createClient().rpc("get_public_product_batches", { p_product: p.id });
   const me = all.find((x) => x.id === p.id);
   const mainId = me?.parentId ?? p.id;
   const family = all.filter((x) => x.id === mainId || x.parentId === mainId);
@@ -111,6 +112,11 @@ export default async function ProductPage({ params }: Props) {
               </div>
             )}
 
+            {!!(batches as { code: string }[] | null)?.length && (
+              <p className="text-sm mt-6">Recent harvests supplying this product: {(batches as { code: string; harvested: string }[]).map((b) => (
+                <Link key={b.code} href={`/traceability/${b.code}`} className="font-bold text-green underline mr-3">{b.harvested}</Link>
+              ))}</p>
+            )}
             {!p.priceOnRequest && <DeliveryEstimator productId={p.id} />}
 
             <p className="mt-6 text-sm"><Link href="/shop" className="font-bold text-green">← Back to the shop</Link></p>

@@ -278,6 +278,12 @@ Run `0032_marketplace.sql`, then `verify_schema.sql`, then deploy the new code.
 Run `0033_harvest_stock.sql`, then `verify_schema.sql`, then deploy. Create a Produce item in
 Inventory for each crop; on the first approved harvest choose it and tick "automatically".
 
+## About migration 0034 (traceability)
+
+Run `0034_traceability.sql`, then `verify_schema.sql`, then deploy. Publish a batch from its
+harvest page, then use **Print QR labels**. `NEXT_PUBLIC_SITE_URL` must be your real address
+before printing, because it is written into the codes.
+
 ## What's connected vs. still mock
 
 See **`BUILD_LOG.md` -> "Status: real vs mock"** -- it is the maintained,
