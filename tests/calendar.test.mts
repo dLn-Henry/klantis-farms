@@ -30,4 +30,11 @@ for (const [y, m] of [[2026, 2], [2026, 3], [2028, 2], [2026, 11], [2026, 12], [
 t("Feb 2028 (leap) has the 29th", monthGrid(2028, 2).includes("2028-02-29"));
 t("Feb 2026 (not leap) has no 29th", !monthGrid(2026, 2).includes("2026-02-29"));
 t("a month starting on Monday begins on the 1st (June 2026)", monthGrid(2026, 6)[0] === "2026-06-01");
+{
+  const { dueRecords } = await import("../lib/livestock");
+  const r = (record_date: string, next_due: string | null, name = "Newcastle") => ({ animal_id: "a", kind: "Vaccination", name, record_date, next_due });
+  const due = (list: ReturnType<typeof r>[]) => dueRecords(list, "2026-12-30").map((x) => `${x.next_due}${x.overdue ? "!" : ""}`).join();
+  t("vaccinations due within 14 days are listed, overdue first", due([r("2026-06-01", "2027-01-05"), r("2026-06-01", "2026-12-01", "Gumboro"), r("2026-06-01", "2027-03-01", "Pox")]) === "2026-12-01!,2027-01-05");
+  t("a later dose clears the reminder", due([r("2026-06-01", "2026-12-01"), r("2026-12-02", "2027-06-01", " newcastle ")]) === "");
+}
 process.exitCode = fails ? 1 : 0;

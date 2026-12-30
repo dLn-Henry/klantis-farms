@@ -529,6 +529,17 @@ Note: this sandbox's Postgres install and the cloned repo do not persist between
   harvests supplying this product", never "your item came from".
 - Not built: livestock and egg batches, processing/packing dates, order-to-batch allocation.
 
+## Phase 5a: livestock records and flocks (migration 0036)
+
+- Animal records (weight, vaccination, treatment, deworming, breeding, note) with due dates.
+  A later record of the same name clears a reminder.
+- Flocks are counted, not tagged. One daily log per day moves head count, produce (into
+  stock) and feed (out of stock) together; a manager's "Undo" reverses all three.
+- A manager links a flock to stock items once, so workers record without inventory access.
+- `tests/run.sh` now fails on any SQL error; four old test statements had been crashing
+  unnoticed and are fixed.
+- Still to do in Phase 5: documents with expiry, report exports, crop activity depth.
+
 ## Status: real vs mock
 
 **Real (Supabase, RLS-backed, tested)**: posts (blog), animals, audit-log, crop-cycles, customers, equipment, fields, finance, harvests, inventory, orders, suppliers, tasks, users (team), vet-reports.

@@ -5,6 +5,9 @@ import { ChevronLeft } from "lucide-react";
 import { DashboardTopbar } from "@/components/layout/DashboardTopbar";
 import { StatusBadge } from "@/components/ui/StatusBadge";
 import { AnimalDetailTabs } from "@/components/dashboard/AnimalDetailTabs";
+import { AnimalRecords } from "@/components/dashboard/AnimalRecords";
+import { getAccess, can } from "@/lib/auth/access";
+import { createClient } from "@/lib/supabase/server";
 import { getAnimalById } from "@/lib/data/repositories/animals";
 
 type Props = { params: { id: string } };
@@ -17,6 +20,10 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
 export default async function AnimalDetailPage({ params }: Props) {
   const animal = await getAnimalById(params.id);
   if (!animal) return notFound();
+  const [access, { data: records }] = await Promise.all([
+    getAccess(),
+    createClient().from("animal_records").select("*").eq("animal_id", params.id).order("record_date", { ascending: false }).order("created_at", { ascending: false }),
+  ]);
 
   return (
     <>
@@ -34,6 +41,7 @@ export default async function AnimalDetailPage({ params }: Props) {
         <p className="text-sm text-ink-soft mb-7">{animal.breed} {animal.species} · {animal.sex}</p>
 
         <AnimalDetailTabs animal={animal} />
+        <AnimalRecords animalId={params.id} records={(records ?? []) as never} canAdd={can(access, "livestock.create")} canRemove={can(access, "livestock.delete")} />
       </div>
     </>
   );

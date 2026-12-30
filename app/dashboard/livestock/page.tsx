@@ -4,6 +4,8 @@ import Link from "next/link";
 import { Plus, Search } from "lucide-react";
 import { DashboardTopbar } from "@/components/layout/DashboardTopbar";
 import { StatusBadge } from "@/components/ui/StatusBadge";
+import { createClient } from "@/lib/supabase/server";
+import { dueRecords, type DueInput } from "@/lib/livestock";
 import { getAllAnimals } from "@/lib/data/repositories/animals";
 
 export const metadata: Metadata = { title: "Livestock" };
@@ -11,6 +13,9 @@ export const metadata: Metadata = { title: "Livestock" };
 export default async function LivestockPage() {
   const access = await getAccess();
   const animals = await getAllAnimals();
+  const { data: recs } = await createClient().from("animal_records").select("animal_id, kind, name, record_date, next_due").in("kind", ["Vaccination", "Treatment", "Deworming"]);
+  const due = dueRecords((recs ?? []) as DueInput[], new Date().toISOString().slice(0, 10));
+  const tagOf = new Map(animals.map((a) => [a.id, a.tag]));
 
   return (
     <>
@@ -28,6 +33,15 @@ export default async function LivestockPage() {
           </Link>
           )}
         </div>
+
+        {due.length > 0 && (
+          <div className="bg-[#FFF4E0] border border-[#F0D9A8] rounded-md p-4 mb-5">
+            <h3 className="text-sm font-extrabold mb-1">Due in the next 14 days</h3>
+            <ul className="text-sm">{due.map((d, i) => (
+              <li key={i}><Link href={`/dashboard/livestock/${d.animal_id}`} className="font-bold text-green">{tagOf.get(d.animal_id) ?? "Animal"}</Link>: {d.name} {d.overdue ? <b className="text-[#C62828]">overdue since {d.next_due}</b> : `due ${d.next_due}`}</li>
+            ))}</ul>
+          </div>
+        )}
 
         <div className="flex items-center gap-3 mb-5">
           <div className="relative flex-1 max-w-xs">
