@@ -100,7 +100,7 @@ select t_rows('creation and publishing are in the audit log', $q$ select 1 where
 select t_as(:'SALES');
 
 \echo '== 6 availability is derived from inventory'
-select t_rows('100 eggs / 30 per tray = 3 trays: Low Stock, with the count', format($q$ select 1 from get_public_products(null, 'egg-tray') where stock_status='Low Stock' and available_quantity=3 $q$));
+select t_rows('100 eggs / 30 per tray = 3 trays: Low Stock, with the count', format($q$ select 1 from get_public_products(null, 'egg-tray') where stock_status='Low Stock' and available_quantity=3 $q$), 1);
 reset role; select set_config('request.jwt.claim.sub','',false);
 update inventory_items set quantity = 600 where id = :'EGG';
 select t_rows('600 eggs = 20 trays: In Stock, exact number not revealed', $q$ select 1 from get_public_products(null, 'egg-tray') where stock_status='In Stock' and available_quantity is null $q$, 1);
@@ -112,7 +112,7 @@ select t_rows('no raw inventory quantities are exposed to product managers', for
 reset role; select set_config('request.jwt.claim.sub','',false);
 update inventory_items set quantity = 0 where id = :'CRT';
 select t_rows('no crates left: Out of Stock', $q$ select 1 from get_public_products(null, 'egg-tray') where stock_status='Out of Stock' $q$, 1);
-update inventory_items set quantity = -5 where id = :'CRT';
+select t_fail('stock cannot be set below zero', format($q$ update inventory_items set quantity = -5 where id = %L $q$, :'CRT'), 'non_negative');
 select t_rows('negative stock is treated as none', $q$ select 1 from get_public_products(null, 'egg-tray') where stock_status='Out of Stock' $q$, 1);
 update inventory_items set quantity = 20 where id = :'CRT';
 update product_inventory_sources set units_per_product = 0.5 where inventory_item_id = :'CRT';

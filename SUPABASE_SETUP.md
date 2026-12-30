@@ -288,6 +288,12 @@ before printing, because it is written into the codes.
 
 Migration 0020 never ran. Do not run it late; run `0035_repair_0020.sql` instead.
 
+## About migration 0036 (livestock records and flocks)
+
+Run `0036_livestock_records.sql`, then `verify_schema.sql`, then deploy. For egg layers, create a
+Produce item (eggs) and an Input item (feed) in Inventory, then add the flock under
+**Livestock -> Flocks & Herds** and link both.
+
 ## What's connected vs. still mock
 
 See **`BUILD_LOG.md` -> "Status: real vs mock"** -- it is the maintained,

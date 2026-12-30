@@ -10,6 +10,7 @@
 # Supabase's own pieces (auth schema, roles, storage tables) are stubbed in
 # stub_supabase.sql -- enough for RLS and trigger logic to behave the same.
 set -euo pipefail
+rm -f /tmp/full_klantis_test*.txt
 cd "$(dirname "$0")/.."
 for r in anon authenticated service_role; do
   psql -q -d postgres -c "do \$\$ begin if not exists (select 1 from pg_roles where rolname='$r') then create role $r nologin $( [ $r = service_role ] && echo bypassrls ); end if; end \$\$"
@@ -103,5 +104,11 @@ PGOPTIONS="$SAFE" run_suite klantis_test33 tests/harness.sql tests/0033_harvest_
 echo "### suite 0034"; build klantis_test34 0034
 for s in 0022 0023 0027 0028 0029; do psql -q -v ON_ERROR_STOP=1 -d klantis_test34 -f tests/${s}_seed.sql; done
 PGOPTIONS="$SAFE" run_suite klantis_test34 tests/harness.sql tests/0034_traceability.test.sql | tee /tmp/r34.txt
-cat /tmp/r34.txt /tmp/r33.txt /tmp/r32.txt /tmp/r31.txt /tmp/r18.txt /tmp/r19.txt /tmp/r20.txt /tmp/r21.txt /tmp/r22.txt /tmp/r23.txt /tmp/r24.txt /tmp/r25.txt /tmp/r26.txt /tmp/r27.txt /tmp/r28.txt /tmp/r29.txt > /tmp/klantis_test_results.txt
+echo "### suite 0036"; build klantis_test36 0036
+for s in 0022 0023 0027 0028 0029; do psql -q -v ON_ERROR_STOP=1 -d klantis_test36 -f tests/${s}_seed.sql; done
+PGOPTIONS="$SAFE" run_suite klantis_test36 tests/harness.sql tests/0036_livestock.test.sql | tee /tmp/r36.txt
+cat /tmp/r36.txt /tmp/r34.txt /tmp/r33.txt /tmp/r32.txt /tmp/r31.txt /tmp/r18.txt /tmp/r19.txt /tmp/r20.txt /tmp/r21.txt /tmp/r22.txt /tmp/r23.txt /tmp/r24.txt /tmp/r25.txt /tmp/r26.txt /tmp/r27.txt /tmp/r28.txt /tmp/r29.txt > /tmp/klantis_test_results.txt
 echo "TOTAL: PASS=$(grep -c '^PASS' /tmp/klantis_test_results.txt) FAIL=$(grep -c '^FAIL' /tmp/klantis_test_results.txt || true)"
+# A statement that crashes prints neither PASS nor FAIL, so it must not go unnoticed.
+CRASHED=$(cat /tmp/full_klantis_test*.txt | grep -c 'ERROR:' || true)
+if [ "$CRASHED" -gt 0 ]; then echo "CRASHED STATEMENTS: $CRASHED"; grep -H 'ERROR:' /tmp/full_klantis_test*.txt | head -20; exit 1; fi

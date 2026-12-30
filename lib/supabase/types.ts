@@ -364,6 +364,24 @@ export type Database = {
         Update: Record<string, any>; // eslint-disable-line @typescript-eslint/no-explicit-any
         Relationships: [];
       };
+      animal_records: {
+        Row: Record<string, any>; // eslint-disable-line @typescript-eslint/no-explicit-any
+        Insert: Record<string, any>; // eslint-disable-line @typescript-eslint/no-explicit-any
+        Update: Record<string, any>; // eslint-disable-line @typescript-eslint/no-explicit-any
+        Relationships: [];
+      };
+      flocks: {
+        Row: Record<string, any>; // eslint-disable-line @typescript-eslint/no-explicit-any
+        Insert: Record<string, any>; // eslint-disable-line @typescript-eslint/no-explicit-any
+        Update: Record<string, any>; // eslint-disable-line @typescript-eslint/no-explicit-any
+        Relationships: [];
+      };
+      flock_logs: {
+        Row: Record<string, any>; // eslint-disable-line @typescript-eslint/no-explicit-any
+        Insert: Record<string, any>; // eslint-disable-line @typescript-eslint/no-explicit-any
+        Update: Record<string, any>; // eslint-disable-line @typescript-eslint/no-explicit-any
+        Relationships: [];
+      };
       vouchers: {
         Row: Record<string, any>; // eslint-disable-line @typescript-eslint/no-explicit-any
         Insert: Record<string, any>; // eslint-disable-line @typescript-eslint/no-explicit-any

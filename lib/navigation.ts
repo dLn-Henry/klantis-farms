@@ -37,6 +37,7 @@ export const NAV_GROUPS: NavGroup[] = [
   ] },
   { title: "Farm Operations", items: [
     L("Livestock", "/dashboard/livestock", Beef, "livestock.view", "animals cattle goats sheep poultry herd"),
+    L("Flocks & Herds", "/dashboard/livestock/flocks", Beef, "livestock.view", "layers broilers eggs daily log mortality feed"),
     L("Crops", "/dashboard/crops", Sprout, "crops.view", "planting cycles maize tomato"),
     L("Fields", "/dashboard/fields", MapPin, "fields.view", "land plots soil"),
     L("Harvests", "/dashboard/harvests", Wheat, "harvests.view", "yield produce"),

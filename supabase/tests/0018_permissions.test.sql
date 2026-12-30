@@ -191,7 +191,7 @@ select t_fail('anon cannot read platform_admins', $q$ select 1 from platform_adm
 \echo '== 10 Auditor is read-only everywhere'
 reset role;
 \o /dev/null
-insert into auth.users(id,email) values ('10000000-0000-0000-0000-000000000011','aud@x.com'); insert into profiles(id) values ('10000000-0000-0000-0000-000000000011');
+insert into auth.users(id,email) values ('10000000-0000-0000-0000-000000000011','aud@x.com'); insert into profiles(id) values ('10000000-0000-0000-0000-000000000011') on conflict do nothing;
 \o
 select t_as(:'OWN');
 select t_ok('owner adds an Auditor', format($q$ select add_farm_member(%L,'aud@x.com',array['Auditor']) $q$, :'FA'));
