@@ -1,5 +1,8 @@
 import type { Metadata } from "next";
 import { DashboardTopbar } from "@/components/layout/DashboardTopbar";
+import { ReportDownloads } from "@/components/dashboard/ReportDownloads";
+import { getAccess, can } from "@/lib/auth/access";
+import { REPORTS } from "@/lib/reports";
 import { ReportsTabs } from "@/components/dashboard/ReportsTabs";
 import {
   getLivestockByStatus, getCropYieldSummary, getInventoryStatusSummary, getSalesByProduct,
@@ -15,6 +18,9 @@ export default async function ReportsPage() {
     getSalesByProduct(),
   ]);
 
+  const access = await getAccess();
+  const downloads = REPORTS.filter((r) => r.needs.every((p) => can(access, p))).map(({ id, title, dated }) => ({ id, title, dated }));
+
   return (
     <>
       <DashboardTopbar title="Reports" />
@@ -26,6 +32,8 @@ export default async function ReportsPage() {
             Generated from the actual records in Livestock, Crops, Inventory and Orders — not typed in separately.
           </p>
         </div>
+
+        {downloads.length > 0 && <ReportDownloads reports={downloads} />}
 
         <ReportsTabs
           livestockByStatus={livestockByStatus}

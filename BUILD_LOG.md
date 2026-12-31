@@ -540,6 +540,20 @@ Note: this sandbox's Postgres install and the cloned repo do not persist between
   unnoticed and are fixed.
 - Still to do in Phase 5: documents with expiry, report exports, crop activity depth.
 
+## Phase 5b: documents, reminders, report downloads (migration 0037)
+
+- Documents live in a private bucket, opened through one-minute signed links. Owner and
+  Manager manage them; Auditor reads.
+- The daily cron now also raises reminders: documents expiring within 30 days and
+  vaccinations due within 7. Each is announced once.
+- `lib/xlsx.ts` writes Excel files itself (with `fflate`) to avoid heavier libraries with
+  flagged dependencies.
+- Open before launch: `npm audit` reports advisories in Next.js 14 (one critical) that need
+  a major upgrade.
+- Reports download as Excel, CSV or a printable page (save as PDF). Each needs its report
+  permission and the underlying view permission; 5,000 rows at most.
+- Still to do in Phase 5: crop activity depth, profit reporting.
+
 ## Status: real vs mock
 
 **Real (Supabase, RLS-backed, tested)**: posts (blog), animals, audit-log, crop-cycles, customers, equipment, fields, finance, harvests, inventory, orders, suppliers, tasks, users (team), vet-reports.

@@ -37,4 +37,17 @@ t("a month starting on Monday begins on the 1st (June 2026)", monthGrid(2026, 6)
   t("vaccinations due within 14 days are listed, overdue first", due([r("2026-06-01", "2027-01-05"), r("2026-06-01", "2026-12-01", "Gumboro"), r("2026-06-01", "2027-03-01", "Pox")]) === "2026-12-01!,2027-01-05");
   t("a later dose clears the reminder", due([r("2026-06-01", "2026-12-01"), r("2026-12-02", "2027-06-01", " newcastle ")]) === "");
 }
+{
+  const { toCsv, safeText, cell, isDay } = await import("../lib/reports");
+  const csv = toCsv([{ key: "a", label: "Name" }, { key: "b.c", label: "Qty" }], [{ a: 'Eggs, "large"', b: { c: -5 } }, { a: "=HYPERLINK(1)", b: null }]);
+  t("CSV quotes commas and quotes, keeps negative numbers", csv.includes('"Eggs, ""large""",-5'));
+  t("formula-like text is neutralised", csv.includes("'=HYPERLINK(1)") && safeText("@x") === "'@x" && safeText(-2) === -2);
+  t("nested and missing values, and date check", cell({ x: null }, "x.y") === "" && isDay("2026-12-30") && !isDay("30/12/2026"));
+}
+{
+  const { buildXlsx } = await import("../lib/xlsx");
+  const { unzipSync, strFromU8 } = await import("fflate");
+  const sheet = strFromU8(unzipSync(buildXlsx("A/B", ["Item", "Qty"], [["=1+1 <x>", -5]]))["xl/worksheets/sheet1.xml"]);
+  t("Excel keeps numbers as numbers and formula-like text as text", sheet.includes("<v>-5</v>") && sheet.includes("=1+1 &lt;x&gt;") && !sheet.includes("<f>"));
+}
 process.exitCode = fails ? 1 : 0;
