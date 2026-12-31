@@ -3,6 +3,17 @@
 import { createAdminClient } from "@/lib/supabase/admin";
 import { configuredChannels, requestFor, type Message } from "@/lib/messaging-core";
 
+/** Once a day: expiring documents and vaccinations due become notifications. */
+export async function sendReminders(): Promise<number> {
+  try {
+    if (!process.env.SUPABASE_SERVICE_ROLE_KEY) return 0;
+    const { data } = await createAdminClient().rpc("send_farm_reminders");
+    return Number(data ?? 0);
+  } catch {
+    return 0;
+  }
+}
+
 export async function dispatchMessages(limit = 10): Promise<number> {
   try {
     const channels = configuredChannels(process.env);

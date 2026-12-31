@@ -82,7 +82,7 @@ export const NAV_GROUPS: NavGroup[] = [
     L("Users", "/dashboard/users", UserCog, "team.view", "team roles permissions staff"),
     L("Audit Log", "/dashboard/audit-log", ScrollText, "audit.view", "history changes activity"),
     L("Settings", "/dashboard/settings", Settings, "settings.view", "site identity favicon logo contact seo"),
-    P("Documents", "/dashboard/documents", FileText, ["dashboard.overview"], "files certificates contracts"),
+    L("Documents", "/dashboard/documents", FileText, "documents.view", "files certificates contracts permits"),
   ] },
 ];
 

@@ -294,6 +294,11 @@ Run `0036_livestock_records.sql`, then `verify_schema.sql`, then deploy. For egg
 Produce item (eggs) and an Input item (feed) in Inventory, then add the flock under
 **Livestock -> Flocks & Herds** and link both.
 
+## About migration 0037 (documents and reminders)
+
+Run `0037_documents_reminders.sql`, then `verify_schema.sql`, then deploy. It creates the private
+`farm-documents` bucket. Reminders need `CRON_SECRET` and `SUPABASE_SERVICE_ROLE_KEY` set in Vercel.
+
 ## What's connected vs. still mock
 
 See **`BUILD_LOG.md` -> "Status: real vs mock"** -- it is the maintained,
