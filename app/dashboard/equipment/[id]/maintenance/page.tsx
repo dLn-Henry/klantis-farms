@@ -6,11 +6,12 @@ import { DashboardTopbar } from "@/components/layout/DashboardTopbar";
 import { LogMaintenanceForm } from "@/components/dashboard/LogMaintenanceForm";
 import { getEquipmentById } from "@/lib/data/repositories/equipment";
 
-type Props = { params: { id: string } };
+type Props = { params: Promise<{ id: string }> };
 
 export const metadata: Metadata = { title: "Log Maintenance" };
 
-export default async function LogMaintenancePage({ params }: Props) {
+export default async function LogMaintenancePage(props: Props) {
+  const params = await props.params;
   const eq = await getEquipmentById(params.id);
   if (!eq) return notFound();
 

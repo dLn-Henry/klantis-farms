@@ -17,14 +17,16 @@ import { getHarvestReviewInfo, getHistoryFor } from "@/lib/data/repositories/app
 import { getAccess, can } from "@/lib/auth/access";
 import { createClient } from "@/lib/supabase/server";
 
-type Props = { params: { id: string } };
+type Props = { params: Promise<{ id: string }> };
 
-export async function generateMetadata({ params }: Props): Promise<Metadata> {
+export async function generateMetadata(props: Props): Promise<Metadata> {
+  const params = await props.params;
   const harvest = await getHarvestById(params.id);
   return { title: harvest?.code ?? "Harvest" };
 }
 
-export default async function HarvestDetailPage({ params }: Props) {
+export default async function HarvestDetailPage(props: Props) {
+  const params = await props.params;
   const harvest = await getHarvestById(params.id);
   if (!harvest) return notFound();
 

@@ -7,7 +7,8 @@ import { getAllInventoryItems } from "@/lib/data/repositories/inventory";
 
 export const metadata: Metadata = { title: "Log Movement" };
 
-export default async function LogMovementPage({ searchParams }: { searchParams: { item?: string } }) {
+export default async function LogMovementPage(props: { searchParams: Promise<{ item?: string }> }) {
+  const searchParams = await props.searchParams;
   const items = await getAllInventoryItems();
 
   return (

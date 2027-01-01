@@ -13,7 +13,8 @@ import { createClient } from "@/lib/supabase/server";
 export const metadata: Metadata = { title: "Approvals" };
 export const dynamic = "force-dynamic";
 
-export default async function ApprovalsPage({ searchParams }: { searchParams: { tab?: string } }) {
+export default async function ApprovalsPage(props: { searchParams: Promise<{ tab?: string }> }) {
+  const searchParams = await props.searchParams;
   const access = await getAccess();
   const { data: { user } } = await createClient().auth.getUser();
   // Reviewers only (the menu item is hidden from everyone else too). People who

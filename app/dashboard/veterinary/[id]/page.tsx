@@ -13,14 +13,17 @@ import { VetResubmitForm } from "@/components/approvals/ResubmitForms";
 import { getHistoryFor } from "@/lib/data/repositories/approvals";
 import { createClient } from "@/lib/supabase/server";
 
-type Props = { params: { id: string }; searchParams?: { files?: string } };
+type Props = { params: Promise<{ id: string }>; searchParams?: Promise<{ files?: string }> };
 
-export async function generateMetadata({ params }: Props): Promise<Metadata> {
+export async function generateMetadata(props: Props): Promise<Metadata> {
+  const params = await props.params;
   const report = await getVetReportById(params.id);
   return { title: report?.code ?? "Veterinary Report" };
 }
 
-export default async function VetReportDetailPage({ params, searchParams }: Props) {
+export default async function VetReportDetailPage(props: Props) {
+  const searchParams = await props.searchParams;
+  const params = await props.params;
   const [report, files, access, history] = await Promise.all([getVetReportById(params.id), getVetReportFiles(params.id), getAccess(), getHistoryFor("vet_report", params.id)]);
   if (!report) return notFound();
   const { data: { user } } = await createClient().auth.getUser();

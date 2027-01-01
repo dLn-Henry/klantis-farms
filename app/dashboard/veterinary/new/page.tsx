@@ -8,7 +8,8 @@ import { getCurrentFarmId } from "@/lib/data/current-farm";
 
 export const metadata: Metadata = { title: "Submit Veterinary Report" };
 
-export default async function NewVetReportPage({ searchParams }: { searchParams: { animal?: string } }) {
+export default async function NewVetReportPage(props: { searchParams: Promise<{ animal?: string }> }) {
+  const searchParams = await props.searchParams;
   // For a vet, row-level security returns ONLY the animals assigned to them.
   const [animals, farmId] = await Promise.all([getAllAnimals(), getCurrentFarmId()]);
 

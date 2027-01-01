@@ -6,14 +6,16 @@ import { DashboardTopbar } from "@/components/layout/DashboardTopbar";
 import { StatusBadge } from "@/components/ui/StatusBadge";
 import { getFieldById } from "@/lib/data/repositories/fields";
 
-type Props = { params: { id: string } };
+type Props = { params: Promise<{ id: string }> };
 
-export async function generateMetadata({ params }: Props): Promise<Metadata> {
+export async function generateMetadata(props: Props): Promise<Metadata> {
+  const params = await props.params;
   const field = await getFieldById(params.id);
   return { title: field?.name ?? "Field" };
 }
 
-export default async function FieldDetailPage({ params }: Props) {
+export default async function FieldDetailPage(props: Props) {
+  const params = await props.params;
   const field = await getFieldById(params.id);
   if (!field) return notFound();
 

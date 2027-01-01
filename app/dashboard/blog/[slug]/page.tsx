@@ -9,14 +9,16 @@ import { getAccess, can } from "@/lib/auth/access";
 import { listMedia } from "@/lib/data/repositories/media";
 import { getCurrentFarmId } from "@/lib/data/current-farm";
 
-type Props = { params: { slug: string } };
+type Props = { params: Promise<{ slug: string }> };
 
-export async function generateMetadata({ params }: Props): Promise<Metadata> {
+export async function generateMetadata(props: Props): Promise<Metadata> {
+  const params = await props.params;
   const post = await getPostBySlug(params.slug);
   return { title: post?.title ?? "Blog Post" };
 }
 
-export default async function BlogPostEditPage({ params }: Props) {
+export default async function BlogPostEditPage(props: Props) {
+  const params = await props.params;
   const post = await getPostBySlug(params.slug);
   if (!post) return notFound();
   const access = await getAccess();

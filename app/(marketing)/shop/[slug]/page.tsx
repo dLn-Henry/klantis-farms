@@ -14,10 +14,11 @@ import { AddToCartButton } from "@/components/shop/AddToCartButton";
 import { canOrderOnline } from "@/lib/shop-status";
 import { STOCK_TONE, formatPrice, stockText } from "@/lib/products";
 
-type Props = { params: { slug: string } };
+type Props = { params: Promise<{ slug: string }> };
 export const dynamic = "force-dynamic";
 
-export async function generateMetadata({ params }: Props): Promise<Metadata> {
+export async function generateMetadata(props: Props): Promise<Metadata> {
+  const params = await props.params;
   const p = await getPublicProduct(params.slug);
   if (!p) return { title: "Product not found" };
   return {
@@ -27,7 +28,8 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   };
 }
 
-export default async function ProductPage({ params }: Props) {
+export default async function ProductPage(props: Props) {
+  const params = await props.params;
   const p = await getPublicProduct(params.slug);
   if (!p) return notFound();
   const [main, ...rest] = p.images;

@@ -52,6 +52,8 @@ Real photos don't exist yet; image slots use `<PhotoSlot />`
 ## Tests
 
 ```bash
+# browser smoke test: build with NEXT_PUBLIC_SUPABASE_URL=http://localhost:54321, then run
+# node tests/smoke/fake-supabase.mjs, npm start, and python3 tests/smoke/pages.py
 ./supabase/tests/run.sh                      # database rules, scratch local Postgres (1021 cases)
 npx tsx tests/markdown-safety.test.mts       # blog renderer vs hostile input
 npx tsx tests/images.test.mts                # image URL rules

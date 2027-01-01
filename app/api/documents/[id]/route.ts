@@ -4,7 +4,8 @@ import { createClient } from "@/lib/supabase/server";
 
 export const dynamic = "force-dynamic";
 
-export async function GET(_: Request, { params }: { params: { id: string } }) {
+export async function GET(_: Request, props: { params: Promise<{ id: string }> }) {
+  const params = await props.params;
   const db = createClient();
   const { data } = await db.from("farm_documents").select("storage_path").eq("id", params.id).maybeSingle();
   if (!data) return NextResponse.json({ error: "Not found." }, { status: 404 });

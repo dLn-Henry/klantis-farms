@@ -15,7 +15,8 @@ export const metadata: Metadata = { title: "Task" };
 const fmt = (d: string | null) => (d ? new Date(d).toLocaleDateString("en-GB") : "—");
 const fmtTime = (d: string) => new Date(d).toLocaleString("en-GB", { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" });
 
-export default async function TaskDetailPage({ params }: { params: { id: string } }) {
+export default async function TaskDetailPage(props: { params: Promise<{ id: string }> }) {
+  const params = await props.params;
   const [task, access] = await Promise.all([getTaskById(params.id), getAccess()]);
   if (!task) return notFound();
   const [extras, { data: { user } }] = await Promise.all([getTaskExtras(task.id), createClient().auth.getUser()]);

@@ -11,14 +11,16 @@ import { summarizePermissions } from "@/lib/data/permission-labels";
 import { TeamMemberControls } from "@/components/dashboard/TeamMemberControls";
 import { createClient } from "@/lib/supabase/server";
 
-type Props = { params: { id: string } };
+type Props = { params: Promise<{ id: string }> };
 
-export async function generateMetadata({ params }: Props): Promise<Metadata> {
+export async function generateMetadata(props: Props): Promise<Metadata> {
+  const params = await props.params;
   const member = await getTeamMemberById(params.id);
   return { title: member?.name ?? "Team Member" };
 }
 
-export default async function UserDetailPage({ params }: Props) {
+export default async function UserDetailPage(props: Props) {
+  const params = await props.params;
   const member = await getTeamMemberById(params.id);
   if (!member) return notFound();
 

@@ -7,14 +7,16 @@ import { StatusBadge } from "@/components/ui/StatusBadge";
 import { CropDetailTabs } from "@/components/dashboard/CropDetailTabs";
 import { getCropCycleById } from "@/lib/data/repositories/crop-cycles";
 
-type Props = { params: { id: string } };
+type Props = { params: Promise<{ id: string }> };
 
-export async function generateMetadata({ params }: Props): Promise<Metadata> {
+export async function generateMetadata(props: Props): Promise<Metadata> {
+  const params = await props.params;
   const cycle = await getCropCycleById(params.id);
   return { title: cycle?.code ?? "Crop Cycle" };
 }
 
-export default async function CropDetailPage({ params }: Props) {
+export default async function CropDetailPage(props: Props) {
+  const params = await props.params;
   const cycle = await getCropCycleById(params.id);
   if (!cycle) return notFound();
 

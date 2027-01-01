@@ -11,7 +11,8 @@ export const metadata: Metadata = { title: "Animal health" };
 // A deliberately narrow view: what a vet needs to examine the animal -- not the
 // farm's full livestock record. Row-level security returns nothing for an
 // animal that isn't assigned to the signed-in vet.
-export default async function AnimalHealthPage({ params }: { params: { id: string } }) {
+export default async function AnimalHealthPage(props: { params: Promise<{ id: string }> }) {
+  const params = await props.params;
   const a = await getAnimalHealth(params.id);
   if (!a) return notFound();
 

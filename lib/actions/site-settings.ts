@@ -1,6 +1,6 @@
 "use server";
 
-import { revalidatePath, revalidateTag } from "next/cache";
+import { revalidatePath, updateTag } from "next/cache";
 import { createClient } from "@/lib/supabase/server";
 import { getCurrentFarmId } from "@/lib/data/current-farm";
 import { friendlyDbError } from "@/lib/actions/errors";
@@ -58,7 +58,7 @@ export async function saveSiteSettings(formData: FormData): Promise<SettingsResu
     return { success: false, error: friendlyDbError(error) };
   }
 
-  revalidateTag("site-settings");
+  updateTag("site-settings");       // the next request sees the new settings
   revalidatePath("/", "layout");
   return { success: true };
 }

@@ -15,7 +15,8 @@ type Params = Record<string, string | string[] | undefined>;
 
 const field = "w-full border border-border rounded-md px-3 py-2 text-sm bg-white focus:outline-none focus:border-green";
 
-export default async function ShopPage({ searchParams }: { searchParams: Params }) {
+export default async function ShopPage(props: { searchParams: Promise<Params> }) {
+  const searchParams = await props.searchParams;
   const [all, categories] = await Promise.all([getListings(), getPublicCategories()]);
   const f = parseFilters(searchParams);
   const result = searchCatalog(all, f);

@@ -12,7 +12,11 @@ import { timeAgo } from "@/lib/notifications";
 export const metadata: Metadata = { title: "Diary entry" };
 export const dynamic = "force-dynamic";
 
-export default async function DiaryEntryPage({ params, searchParams }: { params: { id: string }; searchParams: { edit?: string } }) {
+export default async function DiaryEntryPage(
+  props: { params: Promise<{ id: string }>; searchParams: Promise<{ edit?: string }> }
+) {
+  const searchParams = await props.searchParams;
+  const params = await props.params;
   const entry = await getDiaryEntry(params.id);
   if (!entry) notFound();
   const { data: { user } } = await createClient().auth.getUser();

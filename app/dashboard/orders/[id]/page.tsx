@@ -16,14 +16,16 @@ import { orderSubtotal, orderTotal } from "@/lib/data/mock/orders";
 import { getAllCustomers } from "@/lib/data/repositories/customers";
 import { formatCurrency } from "@/lib/utils";
 
-type Props = { params: { id: string } };
+type Props = { params: Promise<{ id: string }> };
 
-export async function generateMetadata({ params }: Props): Promise<Metadata> {
+export async function generateMetadata(props: Props): Promise<Metadata> {
+  const params = await props.params;
   const order = await getOrderById(params.id);
   return { title: order?.orderNumber ?? "Order" };
 }
 
-export default async function OrderDetailPage({ params }: Props) {
+export default async function OrderDetailPage(props: Props) {
+  const params = await props.params;
   await createClient().rpc("expire_stale_orders");
   const order = await getOrderById(params.id);
   if (!order) return notFound();

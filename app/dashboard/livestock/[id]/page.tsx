@@ -10,14 +10,16 @@ import { getAccess, can } from "@/lib/auth/access";
 import { createClient } from "@/lib/supabase/server";
 import { getAnimalById } from "@/lib/data/repositories/animals";
 
-type Props = { params: { id: string } };
+type Props = { params: Promise<{ id: string }> };
 
-export async function generateMetadata({ params }: Props): Promise<Metadata> {
+export async function generateMetadata(props: Props): Promise<Metadata> {
+  const params = await props.params;
   const animal = await getAnimalById(params.id);
   return { title: animal?.tag ?? "Animal" };
 }
 
-export default async function AnimalDetailPage({ params }: Props) {
+export default async function AnimalDetailPage(props: Props) {
+  const params = await props.params;
   const animal = await getAnimalById(params.id);
   if (!animal) return notFound();
   const [access, { data: records }] = await Promise.all([

@@ -8,7 +8,8 @@ export const metadata: Metadata = { title: "Batch labels", robots: { index: fals
 export const dynamic = "force-dynamic";
 
 // Outside the dashboard layout so only the labels print. RLS limits this to staff with harvests.view.
-export default async function LabelsPage({ params }: { params: { id: string } }) {
+export default async function LabelsPage(props: { params: Promise<{ id: string }> }) {
+  const params = await props.params;
   const db = createClient();
   const { data: batch } = await db.from("harvest_batches").select("code, is_public").eq("harvest_id", params.id).maybeSingle();
   if (!batch) notFound();

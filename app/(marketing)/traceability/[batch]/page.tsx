@@ -12,7 +12,8 @@ type Batch = {
   activities: { date: string; type: string }[]; products: { name: string; slug: string }[];
 };
 
-export default async function BatchPage({ params }: { params: { batch: string } }) {
+export default async function BatchPage(props: { params: Promise<{ batch: string }> }) {
+  const params = await props.params;
   const { data, error } = await createClient().rpc("get_public_batch", { p_code: params.batch.slice(0, 30) });
   const b = data as unknown as Batch | null;
   const crumbs = [{ label: "Home", href: "/" }, { label: "Traceability", href: "/traceability" }, { label: b?.code ?? "Not found" }];

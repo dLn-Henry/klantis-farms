@@ -7,14 +7,16 @@ import { StatusBadge } from "@/components/ui/StatusBadge";
 import { getEquipmentById } from "@/lib/data/repositories/equipment";
 import { formatCurrency } from "@/lib/utils";
 
-type Props = { params: { id: string } };
+type Props = { params: Promise<{ id: string }> };
 
-export async function generateMetadata({ params }: Props): Promise<Metadata> {
+export async function generateMetadata(props: Props): Promise<Metadata> {
+  const params = await props.params;
   const eq = await getEquipmentById(params.id);
   return { title: eq?.name ?? "Equipment" };
 }
 
-export default async function EquipmentDetailPage({ params }: Props) {
+export default async function EquipmentDetailPage(props: Props) {
+  const params = await props.params;
   const eq = await getEquipmentById(params.id);
   if (!eq) return notFound();
 
