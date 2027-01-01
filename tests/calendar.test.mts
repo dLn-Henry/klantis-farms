@@ -50,4 +50,9 @@ t("a month starting on Monday begins on the 1st (June 2026)", monthGrid(2026, 6)
   const sheet = strFromU8(unzipSync(buildXlsx("A/B", ["Item", "Qty"], [["=1+1 <x>", -5]]))["xl/worksheets/sheet1.xml"]);
   t("Excel keeps numbers as numbers and formula-like text as text", sheet.includes("<v>-5</v>") && sheet.includes("=1+1 &lt;x&gt;") && !sheet.includes("<f>"));
 }
+{
+  const { redact } = await import("../lib/redact");
+  const out = redact("failed for ama@example.com on 024 123 4567 with sk_test_abcdefgh12345 eyJab.cd-e.fg");
+  t("stored errors carry no email, phone, key or token", out === "failed for [email] on [number] with [key] [token]");
+}
 process.exitCode = fails ? 1 : 0;

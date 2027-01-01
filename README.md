@@ -22,7 +22,7 @@ npm run dev                        # http://localhost:3000
 ```
 
 Then follow `SUPABASE_SETUP.md` to apply **all** migrations
-(`supabase/migrations/0001` ... `0037`, in order) and verify with
+(`supabase/migrations/0001` ... `0038`, in order) and verify with
 `supabase/verify_schema.sql`.
 
 ## What's here
@@ -54,7 +54,7 @@ Real photos don't exist yet; image slots use `<PhotoSlot />`
 ```bash
 # browser smoke test: build with NEXT_PUBLIC_SUPABASE_URL=http://localhost:54321, then run
 # node tests/smoke/fake-supabase.mjs, npm start, and python3 tests/smoke/pages.py
-./supabase/tests/run.sh                      # database rules, scratch local Postgres (1021 cases)
+./supabase/tests/run.sh                      # database rules, scratch local Postgres (1038 cases)
 npx tsx tests/markdown-safety.test.mts       # blog renderer vs hostile input
 npx tsx tests/images.test.mts                # image URL rules
 npx tsx tests/site-settings.test.mts         # settings -> public site logic

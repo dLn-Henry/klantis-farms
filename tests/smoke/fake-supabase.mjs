@@ -1,6 +1,7 @@
 // A stand-in Supabase for smoke tests: signed out, empty tables, no-op functions.
 import { createServer } from "node:http";
 createServer((req, res) => {
+  if (req.url.includes("submit_contact") || req.url.includes("record_error")) console.log("RPC", req.url);
   const send = (code, body) => { res.writeHead(code, { "content-type": "application/json", "access-control-allow-origin": "*", "access-control-allow-headers": "*" }); res.end(JSON.stringify(body)); };
   if (req.method === "OPTIONS") return send(200, {});
   if (req.url.startsWith("/auth/")) return send(401, { message: "no session" });

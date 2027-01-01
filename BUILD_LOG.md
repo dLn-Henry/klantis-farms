@@ -563,6 +563,16 @@ Note: this sandbox's Postgres install and the cloned repo do not persist between
 - `tests/smoke/pages.py` opens public pages in a real browser against `fake-supabase.mjs`
   (desktop and phone width). It does not cover signed-in screens.
 
+## Launch hardening: limits, enquiries, errors (migration 0038)
+
+- The contact and newsletter forms had never sent anything. They now save to Dashboard ->
+  Enquiries, through a server-only function with a per-visitor limit and a bot trap.
+- Limits: 10 wrong voucher codes an hour, 10 orders an hour, 5 unpaid orders, 10 payment
+  attempts per order an hour. Wrong codes are returned, not raised, so they get counted.
+- Server errors are recorded (personal data stripped) via `instrumentation.ts`, shown under
+  Site health, and owners are notified of new ones. Browser-only errors are not captured.
+- Sign-in attempts are limited by Supabase Auth's own settings.
+
 ## Status: real vs mock
 
 **Real (Supabase, RLS-backed, tested)**: posts (blog), animals, audit-log, crop-cycles, customers, equipment, fields, finance, harvests, inventory, orders, suppliers, tasks, users (team), vet-reports.

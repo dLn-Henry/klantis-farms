@@ -299,6 +299,12 @@ Produce item (eggs) and an Input item (feed) in Inventory, then add the flock un
 Run `0037_documents_reminders.sql`, then `verify_schema.sql`, then deploy. It creates the private
 `farm-documents` bucket. Reminders need `CRON_SECRET` and `SUPABASE_SERVICE_ROLE_KEY` set in Vercel.
 
+## About migration 0038 (limits, enquiries, errors)
+
+Run `0038_limits_inbox_errors.sql`, then `verify_schema.sql`, then deploy straight away: the
+old checkout reads voucher results differently. `SUPABASE_SERVICE_ROLE_KEY` is needed for the
+contact form and error records. Also review Supabase -> Authentication -> Rate Limits.
+
 ## What's connected vs. still mock
 
 See **`BUILD_LOG.md` -> "Status: real vs mock"** -- it is the maintained,
