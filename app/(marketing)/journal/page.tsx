@@ -1,3 +1,4 @@
+import { NewsletterForm } from "@/components/marketing/NewsletterForm";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { ArrowRight } from "lucide-react";
@@ -85,9 +86,8 @@ export default async function JournalPage() {
             </div>
             <div className="border border-border rounded-md p-5.5">
               <h4 className="text-xs font-extrabold uppercase tracking-wide mb-3">Subscribe</h4>
-              <p className="text-[13px] text-ink-soft mb-3.5">New articles, straight to your inbox.</p>
-              <input type="email" placeholder="Enter your email" className="w-full border border-border rounded-lg px-3.5 py-3 text-sm mb-2.5 focus:outline-none focus:border-green" />
-              <button className="btn-solid w-full justify-center">Subscribe</button>
+              <p className="text-[13px] text-ink-soft mb-3.5">Leave your email and we&apos;ll keep you posted.</p>
+              <NewsletterForm light />
             </div>
           </div>
         </div>

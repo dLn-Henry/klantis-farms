@@ -58,7 +58,9 @@ export type OrderInput = { addressId: string; option: "Door" | "Station"; statio
 export async function quoteVoucher(code: string, subtotal: number, fee: number): Promise<{ success: true; discount: number } | { success: false; error: string }> {
   const { data, error } = await createClient().rpc("quote_voucher", { p_code: code, p_subtotal: subtotal, p_fee: fee });
   if (error) return { success: false, error: friendlyDbError(error) };
-  return { success: true, discount: Number(data) };
+  const r = (data ?? {}) as { discount?: number; error?: string };
+  if (r.error || r.discount === undefined) return { success: false, error: r.error ?? "That voucher code isn't valid." };
+  return { success: true, discount: Number(r.discount) };
 }
 
 export async function placeOrderAndStartPayment(input: OrderInput, items: unknown): Promise<PlaceResult> {
@@ -87,7 +89,7 @@ export async function placeOrderAndStartPayment(input: OrderInput, items: unknow
   if (input.voucher.trim()) {
     const v = await supabase.rpc("apply_voucher", { p_order: orderId, p_code: input.voucher });
     // Don't take payment at a price the customer wasn't shown.
-    if (v.error) return { success: true, orderId, url: null, problem: "voucher" };
+    if (v.error || v.data) return { success: true, orderId, url: null, problem: "voucher" };
   }
   if (input.payWith === "on_delivery") {
     const c = await supabase.rpc("choose_pay_on_delivery", { p_order: orderId });

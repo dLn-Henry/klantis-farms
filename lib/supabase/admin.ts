@@ -2,8 +2,8 @@ import { createClient } from "@supabase/supabase-js";
 import type { Database } from "@/lib/supabase/types";
 
 // SERVER ONLY. This client uses the service-role key, which bypasses row-level security.
-// It has two uses, both through functions only the server role may execute: confirming a
-// payment Paystack has verified, and sending queued customer messages. Never import it
+// Used only through functions the server role alone may execute: confirming payments,
+// sending messages and reminders, saving website enquiries and recording server errors. Never import it
 // from a component or a page that runs in the browser (a test checks this).
 export function createAdminClient() {
   if (typeof window !== "undefined") throw new Error("The admin client must never be created in the browser.");

@@ -32,6 +32,16 @@ with sync_playwright() as p:
     ok = page.get_by_role("link", name="Cart, 1 item").count() == 1 and page.get_by_text("no longer for sale").count() == 1
     print("cart behaves after reload:", "OK" if ok else "FAIL")
     if not ok: bad.append("cart")
+    # the contact form really sends (start the app with SUPABASE_SERVICE_ROLE_KEY=fake)
+    page = browser.new_page()
+    page.goto(base + "/contact", wait_until="load")
+    page.wait_for_timeout(1500)
+    page.fill("#name", "Smoke Test"); page.fill("#phone", "0241234567"); page.fill("#message", "Hello from the smoke test")
+    page.get_by_role("button", name="Send message").click()
+    try:
+        page.get_by_text("Your message has reached the farm").wait_for(timeout=8000); print("contact form sends: OK")
+    except Exception:
+        print("contact form sends: FAIL"); bad.append("contact")
     browser.close()
 print("PROBLEMS:", len(bad))
 sys.exit(1 if bad else 0)
