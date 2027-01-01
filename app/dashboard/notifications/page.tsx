@@ -9,7 +9,8 @@ import { CATEGORIES } from "@/lib/notifications";
 export const metadata: Metadata = { title: "Notifications" };
 export const dynamic = "force-dynamic";
 
-export default async function NotificationsPage({ searchParams }: { searchParams: { filter?: string; category?: string } }) {
+export default async function NotificationsPage(props: { searchParams: Promise<{ filter?: string; category?: string }> }) {
+  const searchParams = await props.searchParams;
   await refreshMyNotifications();   // create any due-soon / overdue reminders (idempotent)
   const unreadOnly = searchParams.filter === "unread";
   const category = (CATEGORIES as readonly string[]).includes(searchParams.category ?? "") ? searchParams.category : undefined;

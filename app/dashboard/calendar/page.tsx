@@ -32,7 +32,8 @@ function Item({ it, compact }: { it: CalendarItem; compact?: boolean }) {
   return it.href ? <Link href={it.href} className="block hover:underline" title={`${k.label}: ${it.title}`}>{body}</Link> : <span className="block" title={`${k.label}: ${it.title}`}>{body}</span>;
 }
 
-export default async function CalendarPage({ searchParams }: { searchParams: { m?: string } }) {
+export default async function CalendarPage(props: { searchParams: Promise<{ m?: string }> }) {
+  const searchParams = await props.searchParams;
   await ensureRecurringTasks();
   const { year, month } = parseMonth(searchParams.m);
   const grid = monthGrid(year, month);

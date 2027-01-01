@@ -554,6 +554,15 @@ Note: this sandbox's Postgres install and the cloned repo do not persist between
   permission and the underlying view permission; 5,000 rows at most.
 - Still to do in Phase 5: crop activity depth, profit reporting.
 
+## Next.js 16 upgrade
+
+- Next 14.2.35 -> 16.5.2 and React 18 -> 19, clearing the audit warnings including a critical one.
+- `middleware.ts` is now `proxy.ts`. Page `params`/`searchParams` are promises. `createClient()`
+  stays synchronous: its cookie methods await `cookies()`.
+- Saving site settings uses `updateTag`.
+- `tests/smoke/pages.py` opens public pages in a real browser against `fake-supabase.mjs`
+  (desktop and phone width). It does not cover signed-in screens.
+
 ## Status: real vs mock
 
 **Real (Supabase, RLS-backed, tested)**: posts (blog), animals, audit-log, crop-cycles, customers, equipment, fields, finance, harvests, inventory, orders, suppliers, tasks, users (team), vet-reports.

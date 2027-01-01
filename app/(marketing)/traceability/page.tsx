@@ -4,7 +4,8 @@ import { PageIntro } from "@/components/marketing/PageIntro";
 
 export const metadata: Metadata = { title: "Trace your food", description: "Enter the batch code on your label to see the harvest it came from." };
 
-export default function TraceabilityPage({ searchParams }: { searchParams: { code?: string } }) {
+export default async function TraceabilityPage(props: { searchParams: Promise<{ code?: string }> }) {
+  const searchParams = await props.searchParams;
   const code = (searchParams.code ?? "").trim().toUpperCase();
   if (/^[A-Z0-9-]{6,30}$/.test(code)) redirect(`/traceability/${code}`);
   return (

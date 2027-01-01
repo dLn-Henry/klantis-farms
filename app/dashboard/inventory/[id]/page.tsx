@@ -8,14 +8,16 @@ import { getInventoryItemById } from "@/lib/data/repositories/inventory";
 import { getInventoryStatus } from "@/lib/data/mock/inventory";
 import { getAllHarvests } from "@/lib/data/repositories/harvests";
 
-type Props = { params: { id: string } };
+type Props = { params: Promise<{ id: string }> };
 
-export async function generateMetadata({ params }: Props): Promise<Metadata> {
+export async function generateMetadata(props: Props): Promise<Metadata> {
+  const params = await props.params;
   const item = await getInventoryItemById(params.id);
   return { title: item?.name ?? "Inventory Item" };
 }
 
-export default async function InventoryDetailPage({ params }: Props) {
+export default async function InventoryDetailPage(props: Props) {
+  const params = await props.params;
   const item = await getInventoryItemById(params.id);
   if (!item) return notFound();
 

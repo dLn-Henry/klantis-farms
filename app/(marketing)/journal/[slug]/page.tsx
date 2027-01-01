@@ -6,13 +6,14 @@ import { PostImage } from "@/components/content/PostImage";
 import { MarkdownBody } from "@/components/content/MarkdownBody";
 import { getPublishedPostBySlug, getRelatedPosts } from "@/lib/data/repositories/posts";
 
-type Props = { params: { slug: string } };
+type Props = { params: Promise<{ slug: string }> };
 
 // Always rendered per request: a post can be published, scheduled to go live,
 // or unpublished at any time, and the build must not depend on the database.
 export const dynamic = "force-dynamic";
 
-export async function generateMetadata({ params }: Props): Promise<Metadata> {
+export async function generateMetadata(props: Props): Promise<Metadata> {
+  const params = await props.params;
   const post = await getPublishedPostBySlug(params.slug);
   if (!post) return { title: "Farm Journal" };
   const description = post.excerpt || undefined;
@@ -29,7 +30,8 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   };
 }
 
-export default async function ArticlePage({ params }: Props) {
+export default async function ArticlePage(props: Props) {
+  const params = await props.params;
   // Anonymous query: drafts and not-yet-live scheduled posts are invisible to
   // it at the database level, so guessing a URL can't reveal one.
   const post = await getPublishedPostBySlug(params.slug);

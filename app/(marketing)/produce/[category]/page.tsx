@@ -8,16 +8,18 @@ import { ProductCard } from "@/components/shop/ProductCard";
 import { getAllCategoriesWithCounts, getPublicProducts } from "@/lib/data/repositories/public-catalog";
 import { getPublishedPosts } from "@/lib/data/repositories/posts";
 
-type Props = { params: { category: string } };
+type Props = { params: Promise<{ category: string }> };
 
 export const dynamic = "force-dynamic";
 
-export async function generateMetadata({ params }: Props): Promise<Metadata> {
+export async function generateMetadata(props: Props): Promise<Metadata> {
+  const params = await props.params;
   const cat = (await getAllCategoriesWithCounts()).find((c) => c.slug === params.category);
   return { title: cat?.name ?? "Produce" };
 }
 
-export default async function ProduceCategoryPage({ params }: Props) {
+export default async function ProduceCategoryPage(props: Props) {
+  const params = await props.params;
   const cat = (await getAllCategoriesWithCounts()).find((c) => c.slug === params.category);
   if (!cat) return notFound();
 

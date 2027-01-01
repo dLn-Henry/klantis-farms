@@ -11,7 +11,8 @@ import { redirect } from "next/navigation";
 export const metadata: Metadata = { title: "Farm Diary" };
 export const dynamic = "force-dynamic";
 
-export default async function DiaryPage({ searchParams }: { searchParams: { category?: string } }) {
+export default async function DiaryPage(props: { searchParams: Promise<{ category?: string }> }) {
+  const searchParams = await props.searchParams;
   const access = await getAccess();
   if (!can(access, "diary.view") && !can(access, "diary.view_own")) redirect("/dashboard");
   const all = can(access, "diary.view");

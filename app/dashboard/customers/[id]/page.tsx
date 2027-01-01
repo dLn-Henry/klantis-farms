@@ -9,14 +9,16 @@ import { getAllOrders } from "@/lib/data/repositories/orders";
 import { orderTotal } from "@/lib/data/mock/orders";
 import { formatCurrency } from "@/lib/utils";
 
-type Props = { params: { id: string } };
+type Props = { params: Promise<{ id: string }> };
 
-export async function generateMetadata({ params }: Props): Promise<Metadata> {
+export async function generateMetadata(props: Props): Promise<Metadata> {
+  const params = await props.params;
   const customer = await getCustomerById(params.id);
   return { title: customer?.name ?? "Customer" };
 }
 
-export default async function CustomerDetailPage({ params }: Props) {
+export default async function CustomerDetailPage(props: Props) {
+  const params = await props.params;
   const customer = await getCustomerById(params.id);
   if (!customer) return notFound();
 

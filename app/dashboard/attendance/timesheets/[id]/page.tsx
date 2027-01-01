@@ -18,7 +18,8 @@ import { timeAgo } from "@/lib/notifications";
 export const metadata: Metadata = { title: "Timesheet" };
 export const dynamic = "force-dynamic";
 
-export default async function TimesheetPage({ params }: { params: { id: string } }) {
+export default async function TimesheetPage(props: { params: Promise<{ id: string }> }) {
+  const params = await props.params;
   const ts = await getTimesheetDetail(params.id);
   if (!ts) notFound();
   const [access, history, { data: { user } }] = await Promise.all([getAccess(), getHistoryFor("timesheet", params.id), createClient().auth.getUser()]);

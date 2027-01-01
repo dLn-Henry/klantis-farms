@@ -7,7 +7,10 @@ import { MAX_ROWS, runReport } from "@/lib/data/repositories/reports";
 export const metadata: Metadata = { title: "Report", robots: { index: false } };
 export const dynamic = "force-dynamic";
 
-export default async function PrintReport({ searchParams }: { searchParams: { report?: string; from?: string; to?: string } }) {
+export default async function PrintReport(
+  props: { searchParams: Promise<{ report?: string; from?: string; to?: string }> }
+) {
+  const searchParams = await props.searchParams;
   const def = REPORTS.find((r) => r.id === searchParams.report);
   const rows = def ? await runReport(def, searchParams.from, searchParams.to) : null;
   if (!def || !rows) notFound();

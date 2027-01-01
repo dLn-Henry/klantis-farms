@@ -42,7 +42,11 @@ const HOLD_PAYMENT = ["pending", "mismatch", "duplicate", "error", "unknown_refe
 const time = (iso: string) => new Date(iso).toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit", timeZone: "Africa/Accra" });
 const money = (n: number) => formatMoney(toMinor(n));
 
-export default async function MyOrderPage({ params, searchParams }: { params: { id: string }; searchParams: { payment?: string; problem?: string } }) {
+export default async function MyOrderPage(
+  props: { params: Promise<{ id: string }>; searchParams: Promise<{ payment?: string; problem?: string }> }
+) {
+  const searchParams = await props.searchParams;
+  const params = await props.params;
   if (!/^[0-9a-f-]{36}$/i.test(params.id)) notFound();
   const db = createClient();
   const [{ data }, { data: delivery }, { data: extra }, site] = await Promise.all([

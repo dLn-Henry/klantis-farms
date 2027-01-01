@@ -13,7 +13,8 @@ import { getLinkableInventory, getParentChoices, getProductCategories, getProduc
 export const metadata: Metadata = { title: "Product" };
 export const dynamic = "force-dynamic";
 
-export default async function ProductPage({ params }: { params: { id: string } }) {
+export default async function ProductPage(props: { params: Promise<{ id: string }> }) {
+  const params = await props.params;
   const access = await getAccess();
   if (!can(access, "products.view")) redirect("/dashboard");
   const product = await getProductDetail(params.id);

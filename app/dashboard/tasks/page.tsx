@@ -18,7 +18,8 @@ const VIEWS: { key: View; label: string; match: (t: Task) => boolean }[] = [
   { key: "all", label: "All", match: () => true },
 ];
 
-export default async function TasksPage({ searchParams }: { searchParams: { view?: string } }) {
+export default async function TasksPage(props: { searchParams: Promise<{ view?: string }> }) {
+  const searchParams = await props.searchParams;
   await ensureRecurringTasks();   // create any recurring occurrences that are now due (idempotent)
   const [access, tasks] = await Promise.all([getAccess(), getAllTasks()]);
   const seesAll = can(access, "tasks.view");

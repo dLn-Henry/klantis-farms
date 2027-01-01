@@ -113,6 +113,6 @@ async function load(): Promise<SiteContent> {
   }
 }
 
-// Cached; saving settings calls revalidateTag("site-settings") so a change
+// Cached; saving settings calls updateTag("site-settings") so a change
 // shows up straight away. The short TTL is a safety net.
 export const getSiteContent = unstable_cache(load, ["site-content"], { tags: ["site-settings"], revalidate: 120 });

@@ -105,7 +105,7 @@ export function FilesPanel({ taskId, farmId, files, canAddInstruction, canAddEvi
   const [pending, start] = useTransition();
   const room = MAX_FILES_PER_TASK - files.length;
 
-  async function add(list: FileList | null, kind: "Instruction" | "Evidence", ref: React.RefObject<HTMLInputElement>) {
+  async function add(list: FileList | null, kind: "Instruction" | "Evidence", ref: React.RefObject<HTMLInputElement | null>) {
     if (!list || list.length === 0 || !farmId) return;
     setBusy(true); setErr([]);
     const failures = await uploadTaskFiles(Array.from(list).slice(0, Math.max(0, room)), farmId, taskId, kind);
@@ -145,7 +145,7 @@ export function FilesPanel({ taskId, farmId, files, canAddInstruction, canAddEvi
     );
   };
 
-  const picker = (id: string, label: string, kind: "Instruction" | "Evidence", ref: React.RefObject<HTMLInputElement>) => (
+  const picker = (id: string, label: string, kind: "Instruction" | "Evidence", ref: React.RefObject<HTMLInputElement | null>) => (
     <>
       <input ref={ref} id={id} type="file" multiple accept="image/jpeg,image/png,image/webp,application/pdf" className="sr-only" onChange={(e) => add(e.target.files, kind, ref)} disabled={busy} />
       <label htmlFor={id} className={`btn-outline inline-flex items-center gap-2 cursor-pointer ${busy ? "opacity-60 pointer-events-none" : ""}`}>{busy ? <Loader2 size={15} className="animate-spin" /> : <Paperclip size={15} />} {label}</label>
