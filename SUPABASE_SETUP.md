@@ -305,6 +305,14 @@ Run `0038_limits_inbox_errors.sql`, then `verify_schema.sql`, then deploy straig
 old checkout reads voucher results differently. `SUPABASE_SERVICE_ROLE_KEY` is needed for the
 contact form and error records. Also review Supabase -> Authentication -> Rate Limits.
 
+## About migration 0039 (guest checkout, website pages)
+
+1. Run `0039_guests_and_pages.sql`, then `verify_schema.sql`, then deploy.
+2. Supabase -> Authentication -> Sign In / Providers: turn on **Allow anonymous sign-ins**.
+   Also set Authentication -> URL Configuration so `<site>/reset-password` is an allowed redirect.
+3. **Dashboard -> Website Pages:** complete the [bracketed] parts of each draft and publish.
+   Until then those pages say they are being prepared.
+
 ## What's connected vs. still mock
 
 See **`BUILD_LOG.md` -> "Status: real vs mock"** -- it is the maintained,

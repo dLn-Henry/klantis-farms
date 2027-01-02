@@ -15,11 +15,16 @@ export function smsNumber(phone: string): string {
   return d.length === 10 && d.startsWith("0") ? `233${d.slice(1)}` : d;
 }
 
+/** The database writes {track:TOKEN}; only the server knows the site's address. */
+export function withLinks(body: string, site: string | undefined): string {
+  return body.replace(/\{track:([a-f0-9]{32})\}/g, `${(site ?? "").replace(/\/+$/, "")}/track/$1`);
+}
+
 export function requestFor(m: Message, env: Env): { url: string; headers: Record<string, string>; body: unknown } {
   return m.channel === "email"
     ? {
         url: "https://api.brevo.com/v3/smtp/email", headers: { "api-key": env.BREVO_API_KEY! },
-        body: { sender: { email: env.MAIL_FROM }, to: [{ email: m.recipient }], subject: m.subject, textContent: m.body },
+        body: { sender: { email: env.MAIL_FROM }, to: [{ email: m.recipient }], subject: m.subject, textContent: withLinks(m.body, env.NEXT_PUBLIC_SITE_URL) },
       }
     : {
         url: "https://sms.arkesel.com/api/v2/sms/send", headers: { "api-key": env.ARKESEL_API_KEY! },

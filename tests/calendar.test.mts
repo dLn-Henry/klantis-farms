@@ -55,4 +55,11 @@ t("a month starting on Monday begins on the 1st (June 2026)", monthGrid(2026, 6)
   const out = redact("failed for ama@example.com on 024 123 4567 with sk_test_abcdefgh12345 eyJab.cd-e.fg");
   t("stored errors carry no email, phone, key or token", out === "failed for [email] on [number] with [key] [token]");
 }
+{
+  const { blanks, slugify, pageHref } = await import("../lib/pages");
+  const { withLinks } = await import("../lib/messaging-core");
+  t("unfinished blanks are found, markdown links are not", blanks("Call [phone]. See [terms](/terms).").join() === "[phone]");
+  t("page addresses", slugify("  Bulk & Wholesale! ") === "bulk-wholesale" && pageHref("privacy") === "/privacy" && pageHref("bulk") === "/pages/bulk");
+  t("tracking placeholders become full links", withLinks("See {track:0123456789abcdef0123456789abcdef}", "https://x.gh/") === "See https://x.gh/track/0123456789abcdef0123456789abcdef");
+}
 process.exitCode = fails ? 1 : 0;

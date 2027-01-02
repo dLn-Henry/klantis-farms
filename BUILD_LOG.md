@@ -573,6 +573,19 @@ Note: this sandbox's Postgres install and the cloned repo do not persist between
   Site health, and owners are notified of new ones. Browser-only errors are not captured.
 - Sign-in attempts are limited by Supabase Auth's own settings.
 
+## Guest checkout and editable pages (migration 0039)
+
+- A guest is a Supabase anonymous user, so ownership rules are unchanged. Email is taken at
+  checkout and kept on the order. Needs "Anonymous sign-ins" enabled in Supabase.
+- Because new guest sessions are free, order, voucher and pay-on-delivery limits also count by
+  phone number. Guest pay on delivery is off by default.
+- Every order has a secret tracking link (in emails); `/track` looks up by number plus phone
+  or email and shows progress only.
+- Privacy, Terms, Returns, Delivery, FAQ and custom pages are edited in Dashboard -> Website
+  Pages (draft, preview, publish, history). Publishing is refused while [blanks] remain.
+- Not yet editable there: Home, About and the other designed marketing pages.
+- Not done: CAPTCHA on guest sign-in; cleanup of old anonymous users.
+
 ## Status: real vs mock
 
 **Real (Supabase, RLS-backed, tested)**: posts (blog), animals, audit-log, crop-cycles, customers, equipment, fields, finance, harvests, inventory, orders, suppliers, tasks, users (team), vet-reports.

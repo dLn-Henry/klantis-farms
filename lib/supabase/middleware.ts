@@ -58,7 +58,7 @@ export async function updateSession(request: NextRequest) {
       .from("farm_members").select("id").eq("user_id", user.id).eq("status", "active").limit(1);
     const isMember = (membership ?? []).length > 0;
     if (path.startsWith("/dashboard") && !isMember) return to("/account");
-    if ((path === "/login" || path === "/register")) return to(isMember ? "/dashboard" : "/account");
+    if ((path === "/login" || path === "/register") && !user.is_anonymous) return to(isMember ? "/dashboard" : "/account");
   }
 
   return response;

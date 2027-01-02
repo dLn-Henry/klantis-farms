@@ -37,7 +37,7 @@ export function SiteHeader({ site, categories }: { site: HeaderSite; categories:
             {site.deliveryRegionNote && <span className="hidden md:inline">{site.deliveryRegionNote}</span>}
           </div>
           <div className="flex items-center gap-5 opacity-90">
-            <Link href="/account/orders" className="hover:text-gold">Track Order</Link>
+            <Link href="/track" className="hover:text-gold">Track Order</Link>
             <Link href="/contact" className="hover:text-gold">Help Centre</Link>
             <div className="flex gap-3">
               {site.social.facebook && <a href={site.social.facebook} aria-label="Facebook"><Facebook size={13} /></a>}

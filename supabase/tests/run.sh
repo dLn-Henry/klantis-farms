@@ -113,7 +113,10 @@ PGOPTIONS="$SAFE" run_suite klantis_test37 tests/harness.sql tests/0037_document
 echo "### suite 0038"; build klantis_test38 0038
 for s in 0022 0023 0027 0028 0029; do psql -q -v ON_ERROR_STOP=1 -d klantis_test38 -f tests/${s}_seed.sql; done
 PGOPTIONS="$SAFE" run_suite klantis_test38 tests/harness.sql tests/0038_limits.test.sql | tee /tmp/r38.txt
-cat /tmp/r38.txt /tmp/r37.txt /tmp/r36.txt /tmp/r34.txt /tmp/r33.txt /tmp/r32.txt /tmp/r31.txt /tmp/r18.txt /tmp/r19.txt /tmp/r20.txt /tmp/r21.txt /tmp/r22.txt /tmp/r23.txt /tmp/r24.txt /tmp/r25.txt /tmp/r26.txt /tmp/r27.txt /tmp/r28.txt /tmp/r29.txt > /tmp/klantis_test_results.txt
+echo "### suite 0039"; build klantis_test39 0039
+for s in 0022 0023 0027 0028 0029; do psql -q -v ON_ERROR_STOP=1 -d klantis_test39 -f tests/${s}_seed.sql; done
+PGOPTIONS="$SAFE" run_suite klantis_test39 tests/harness.sql tests/0039_guests.test.sql | tee /tmp/r39.txt
+cat /tmp/r39.txt /tmp/r38.txt /tmp/r37.txt /tmp/r36.txt /tmp/r34.txt /tmp/r33.txt /tmp/r32.txt /tmp/r31.txt /tmp/r18.txt /tmp/r19.txt /tmp/r20.txt /tmp/r21.txt /tmp/r22.txt /tmp/r23.txt /tmp/r24.txt /tmp/r25.txt /tmp/r26.txt /tmp/r27.txt /tmp/r28.txt /tmp/r29.txt > /tmp/klantis_test_results.txt
 echo "TOTAL: PASS=$(grep -c '^PASS' /tmp/klantis_test_results.txt) FAIL=$(grep -c '^FAIL' /tmp/klantis_test_results.txt || true)"
 # A statement that crashes prints neither PASS nor FAIL, so it must not go unnoticed.
 CRASHED=$(cat /tmp/full_klantis_test*.txt | grep -c 'ERROR:' || true)

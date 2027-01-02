@@ -3,6 +3,7 @@ import Link from "next/link";
 import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
 import { AccountNav } from "@/components/account/AccountNav";
+import { SaveAccount } from "@/components/account/SaveAccount";
 import { SignOutButton } from "@/components/account/SignOutButton";
 
 // The CUSTOMER workspace: a storefront-style account area, completely separate
@@ -19,7 +20,8 @@ export default async function AccountLayout({ children }: { children: React.Reac
     supabase.from("profiles").select("display_name").eq("id", user.id).maybeSingle(),
     supabase.from("farm_members").select("id").eq("user_id", user.id).eq("status", "active").limit(1),
   ]);
-  const name = profile?.display_name || user.email || "there";
+  const guest = !!user.is_anonymous;
+  const name = profile?.display_name || user.email || (guest ? "guest" : "there");
   const isFarmMember = (membership ?? []).length > 0;
 
   return (
@@ -32,13 +34,14 @@ export default async function AccountLayout({ children }: { children: React.Reac
           </div>
           <div className="flex items-center gap-3">
             {isFarmMember && <Link href="/dashboard" className="btn-outline">Go to farm dashboard</Link>}
-            <SignOutButton />
+            {/* Signing out would strand a guest's orders, so offer sign-in instead. */}
+            {guest ? <Link href="/login" className="btn-outline">Sign in</Link> : <SignOutButton />}
           </div>
         </div>
       </div>
       <div className="max-w-[1100px] mx-auto px-6 lg:px-10 py-8 grid lg:grid-cols-[240px_1fr] gap-7 items-start print:block print:py-0">
         <div className="print:hidden"><AccountNav /></div>
-        <div className="min-w-0">{children}</div>
+        <div className="min-w-0">{guest && <SaveAccount />}{children}</div>
       </div>
     </div>
   );

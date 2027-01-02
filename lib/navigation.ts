@@ -1,4 +1,4 @@
-import { Mail, Activity,
+import { FilePen, Mail, Activity,
   LayoutDashboard, Beef, Sprout, MapPin, Wheat, Stethoscope, Package, Wrench, Truck, Ticket, Star,
   ShoppingBag, Tag, Users, Wallet, FileBarChart, BarChart3, Newspaper, UserCog, Settings,
   ScrollText, ListChecks, ImageIcon, Bell, CheckCheck, ShieldAlert, ClipboardList, Calendar,
@@ -64,6 +64,7 @@ export const NAV_GROUPS: NavGroup[] = [
     L("Vouchers", "/dashboard/vouchers", Ticket, "vouchers.manage", "discount codes promotions"),
     L("Reviews", "/dashboard/reviews", Star, "reviews.moderate", "ratings feedback"),
     L("Enquiries", "/dashboard/messages", Mail, "messages.manage", "contact messages inbox newsletter"),
+    L("Website Pages", "/dashboard/pages", FilePen, "pages.manage", "privacy terms returns faq policies content"),
     L("Site health", "/dashboard/health", Activity, "audit.view", "errors monitoring"),
     L("Customers", "/dashboard/customers", Users, "customers.view", "buyers clients"),
   ] },

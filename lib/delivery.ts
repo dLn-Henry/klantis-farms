@@ -18,7 +18,7 @@ export type DeliveryOptions = { size: Size; subtotal: number; free_over: number 
 
 export type Address = {
   id: string; full_name: string; phone: string; phone2: string; region: string; city: string;
-  address: string; landmark: string; is_default: boolean;
+  address: string; landmark: string; email: string; is_default: boolean;
 };
 
 const day = (iso: string) =>

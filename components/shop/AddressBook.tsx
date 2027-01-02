@@ -8,7 +8,7 @@ const input = "w-full border border-border rounded-md px-3 py-2.5 text-sm focus:
 const label = "text-xs font-bold block mb-1";
 
 /** Used at checkout (pick one) and on My account (manage them). */
-export function AddressBook({ initial, selected, onSelect }: { initial: Address[]; selected?: string; onSelect?: (a: Address | null) => void }) {
+export function AddressBook({ initial, selected, onSelect, needEmail = false }: { initial: Address[]; selected?: string; onSelect?: (a: Address | null) => void; needEmail?: boolean }) {
   const [list, setList] = useState(initial);
   const [editing, setEditing] = useState<Address | "new" | null>(initial.length ? null : "new");
   const [error, setError] = useState<string | null>(null);
@@ -19,7 +19,7 @@ export function AddressBook({ initial, selected, onSelect }: { initial: Address[
     e.preventDefault();
     const f = new FormData(e.currentTarget);
     const t = (k: string) => String(f.get(k) ?? "");
-    const values = { full_name: t("full_name"), phone: t("phone"), phone2: t("phone2"), region: t("region"), city: t("city"), address: t("address"), landmark: t("landmark"), is_default: f.get("is_default") === "on" };
+    const values = { full_name: t("full_name"), phone: t("phone"), phone2: t("phone2"), region: t("region"), city: t("city"), address: t("address"), email: t("email"), landmark: t("landmark"), is_default: f.get("is_default") === "on" };
     setError(null);
     start(async () => {
       const r = await saveAddress(current?.id ?? null, values);
@@ -73,6 +73,7 @@ export function AddressBook({ initial, selected, onSelect }: { initial: Address[
             {field("landmark", "Landmark or GhanaPost GPS (optional)", { maxLength: 120 })}
           </div>
           {field("address", "Street address, house number", { required: true, minLength: 5, maxLength: 300 })}
+          {field("email", needEmail ? "Email for your receipt and tracking link" : "Receipt email (optional, if different from your account)", { type: "email", required: needEmail, maxLength: 160, autoComplete: "email" })}
           <label className="flex items-center gap-2 text-sm"><input type="checkbox" name="is_default" defaultChecked={current?.is_default ?? false} /> Use as my default</label>
           <div className="flex gap-3">
             <button disabled={pending} className="btn-solid">{pending ? "Saving…" : "Save address"}</button>

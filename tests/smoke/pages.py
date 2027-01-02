@@ -5,7 +5,7 @@ from playwright.sync_api import sync_playwright
 
 base = sys.argv[1] if len(sys.argv) > 1 else "http://localhost:3000"
 pages = ["/", "/about", "/farm", "/produce", "/shop", "/shop?q=egg&sort=price_asc", "/cart", "/checkout", "/traceability",
-         "/traceability/KLF-000000-ABCDEF", "/journal", "/contact", "/trust", "/login", "/register", "/dashboard", "/account/orders", "/no-such-page"]
+         "/traceability/KLF-000000-ABCDEF", "/journal", "/contact", "/trust", "/privacy", "/terms", "/returns", "/delivery", "/faq", "/track", "/login", "/register", "/dashboard", "/account/orders", "/no-such-page"]
 bad = []
 with sync_playwright() as p:
     browser = p.chromium.launch()
@@ -42,6 +42,12 @@ with sync_playwright() as p:
         page.get_by_text("Your message has reached the farm").wait_for(timeout=8000); print("contact form sends: OK")
     except Exception:
         print("contact form sends: FAIL"); bad.append("contact")
+    # signed-out shoppers are offered guest checkout, not forced to sign in
+    page = browser.new_page()
+    page.goto(base + "/checkout", wait_until="load")
+    ok = "/checkout" in page.url and page.get_by_role("button", name="Continue as guest").count() == 1
+    print("guest checkout offered:", "OK" if ok else "FAIL (start the app with PAYSTACK_SECRET_KEY, SUPABASE_SERVICE_ROLE_KEY and NEXT_PUBLIC_SITE_URL set)")
+    if not ok: bad.append("guest")
     browser.close()
 print("PROBLEMS:", len(bad))
 sys.exit(1 if bad else 0)
