@@ -400,6 +400,18 @@ export type Database = {
         Update: Record<string, any>; // eslint-disable-line @typescript-eslint/no-explicit-any
         Relationships: [];
       };
+      site_pages: {
+        Row: Record<string, any>; // eslint-disable-line @typescript-eslint/no-explicit-any
+        Insert: Record<string, any>; // eslint-disable-line @typescript-eslint/no-explicit-any
+        Update: Record<string, any>; // eslint-disable-line @typescript-eslint/no-explicit-any
+        Relationships: [];
+      };
+      site_page_versions: {
+        Row: Record<string, any>; // eslint-disable-line @typescript-eslint/no-explicit-any
+        Insert: Record<string, any>; // eslint-disable-line @typescript-eslint/no-explicit-any
+        Update: Record<string, any>; // eslint-disable-line @typescript-eslint/no-explicit-any
+        Relationships: [];
+      };
       vouchers: {
         Row: Record<string, any>; // eslint-disable-line @typescript-eslint/no-explicit-any
         Insert: Record<string, any>; // eslint-disable-line @typescript-eslint/no-explicit-any
@@ -651,6 +663,10 @@ export type Database = {
       send_farm_reminders: { Args: Record<string, never>; Returns: number };
       submit_contact: { Args: { p_kind: string; p_name: string; p_phone: string; p_email: string; p_subject: string; p_message: string; p_key: string }; Returns: unknown };
       record_error: { Args: { p_message: string; p_path: string; p_digest: string }; Returns: undefined };
+      track_order: { Args: { p_token: string }; Returns: unknown };
+      track_lookup: { Args: { p_number: string; p_contact: string; p_key: string }; Returns: unknown };
+      get_public_page: { Args: { p_slug: string }; Returns: unknown };
+      get_footer_pages: { Args: Record<string, never>; Returns: unknown };
       get_public_products: {
         Args: { p_category?: string | null; p_slug?: string | null };
         Returns: {

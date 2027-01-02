@@ -12,7 +12,7 @@ const input = "w-full border border-border rounded-md px-3 py-2 text-sm focus:ou
 const label = "text-xs font-bold block mb-1";
 const val = (r: Row | null, k: string, d = "") => (r?.[k] === null || r?.[k] === undefined ? d : String(r[k]));
 
-export function DeliveryManager({ stations, zones, freeOver, cod, codMax, returnDays }: { stations: Row[]; zones: Row[]; freeOver: number | null; cod: boolean; codMax: number | null; returnDays: number }) {
+export function DeliveryManager({ stations, zones, freeOver, cod, codMax, returnDays, codGuests }: { stations: Row[]; zones: Row[]; freeOver: number | null; cod: boolean; codMax: number | null; returnDays: number; codGuests: boolean }) {
   const router = useRouter();
   const [tab, setTab] = useState<Kind>("pickup_stations");
   const [editing, setEditing] = useState<Row | "new" | null>(null);
@@ -37,6 +37,7 @@ export function DeliveryManager({ stations, zones, freeOver, cod, codMax, return
           <input id="free_over" name="free_over" inputMode="decimal" defaultValue={freeOver ?? ""} placeholder="Empty = never free" className={input} />
         </div>
         <label className="flex items-center gap-2 text-sm py-2"><input type="checkbox" name="cod_enabled" defaultChecked={cod} /> Allow pay on delivery</label>
+        <label className="flex items-center gap-2 text-sm py-2"><input type="checkbox" name="cod_guests" defaultChecked={codGuests} /> …also for guests (riskier)</label>
         <div><label htmlFor="cod_max" className={label}>Pay on delivery up to (GHS)</label><input id="cod_max" name="cod_max" inputMode="decimal" defaultValue={codMax ?? ""} placeholder="Empty = no limit" className={input} /></div>
         <div><label htmlFor="return_days" className={label}>Return period (days, 0 = none)</label><input id="return_days" name="return_days" type="number" min={0} max={90} defaultValue={returnDays} className={input} /></div>
         <button disabled={pending} className="btn-outline">Save</button>

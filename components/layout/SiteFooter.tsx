@@ -1,5 +1,7 @@
 import Link from "next/link";
 import { Phone, Mail, MapPin, Facebook, Instagram, Twitter } from "lucide-react";
+import { getFooterPages } from "@/lib/data/repositories/pages";
+import { pageHref } from "@/lib/pages";
 import { getSiteContent } from "@/lib/site-settings";
 import { BrandMark } from "@/components/layout/BrandMark";
 
@@ -13,15 +15,15 @@ const QUICK_LINKS = [
 
 const CUSTOMER_LINKS = [
   { label: "Contact Us", href: "/contact" },
-  { label: "FAQ", href: "/faq" },
+  { label: "Track your order", href: "/track" },
   { label: "Trust & Transparency", href: "/trust" },
   { label: "Trace your food", href: "/traceability" },
-  { label: "Privacy Policy", href: "/privacy" },
-  { label: "Terms & Conditions", href: "/terms" },
 ];
 
 export async function SiteFooter() {
-  const SITE_CONTENT = await getSiteContent();
+  const [SITE_CONTENT, pages] = await Promise.all([getSiteContent(), getFooterPages()]);
+  // Published pages from the dashboard are linked here.
+  const customerLinks = [...CUSTOMER_LINKS, ...pages.map((p) => ({ label: p.title, href: pageHref(p.slug) }))];
   return (
     <footer className="bg-forest text-[#B9CBC0] pt-16">
       <div className="max-w-[1280px] mx-auto px-10">
@@ -54,7 +56,7 @@ export async function SiteFooter() {
           <div>
             <h4 className="text-white text-[13.5px] font-bold uppercase tracking-wide mb-4">Customer Service</h4>
             <ul className="space-y-2.5">
-              {CUSTOMER_LINKS.map((l) => (
+              {customerLinks.map((l) => (
                 <li key={l.href} className="text-sm"><Link href={l.href} className="hover:text-white">{l.label}</Link></li>
               ))}
             </ul>

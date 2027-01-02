@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { redirect } from "next/navigation";
 import { PageIntro } from "@/components/marketing/PageIntro";
+import { GuestStart } from "@/components/shop/GuestStart";
 import { CheckoutForm } from "@/components/shop/CheckoutForm";
 import { createClient } from "@/lib/supabase/server";
 import { isCheckoutReady } from "@/lib/paystack";
@@ -14,7 +14,7 @@ export default async function CheckoutPage() {
   const onlinePay = isCheckoutReady();
   const supabase = createClient();
   const { data: rulesData } = await supabase.rpc("get_checkout_rules");
-  const rules = (rulesData ?? {}) as { cod_enabled?: boolean; cod_max?: number | null };
+  const rules = (rulesData ?? {}) as { cod_enabled?: boolean; cod_max?: number | null; cod_guests?: boolean };
   let content: React.ReactNode;
 
   if (!onlinePay && !rules.cod_enabled) {
@@ -26,11 +26,15 @@ export default async function CheckoutPage() {
     );
   } else {
     const { data: { user } } = await supabase.auth.getUser();
-    if (!user) redirect("/login?next=/checkout");
+    if (!user) {
+      content = <GuestStart />;
+    } else {
+    const guest = !!user.is_anonymous;
     const { data, error } = await supabase.from("customer_addresses").select("*").order("created_at");
     content = error
       ? <p role="alert" className="text-center text-sm font-semibold">Checkout couldn&apos;t load. Please try again shortly.</p>
-      : <CheckoutForm addresses={(data ?? []) as unknown as Address[]} onlinePay={onlinePay} cod={!!rules.cod_enabled} codMax={rules.cod_max ?? null} />;
+      : <CheckoutForm addresses={(data ?? []) as unknown as Address[]} guest={guest} onlinePay={onlinePay} cod={!!rules.cod_enabled && (!guest || !!rules.cod_guests)} codMax={rules.cod_max ?? null} />;
+    }
   }
 
   return (

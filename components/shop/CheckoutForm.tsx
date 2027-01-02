@@ -14,7 +14,7 @@ import { etaText, GHANA_REGIONS, type Address, type DeliveryOptions } from "@/li
 const money = (n: number) => formatMoney(toMinor(n));
 const card = "bg-white border border-border rounded-md p-5";
 
-export function CheckoutForm({ addresses, onlinePay, codMax, cod }: { addresses: Address[]; onlinePay: boolean; cod: boolean; codMax: number | null }) {
+export function CheckoutForm({ addresses, guest, onlinePay, codMax, cod }: { addresses: Address[]; guest: boolean; onlinePay: boolean; cod: boolean; codMax: number | null }) {
   const router = useRouter();
   const { clear } = useCart();
   const { view, failed, count, ready } = usePricedCart();
@@ -80,6 +80,7 @@ export function CheckoutForm({ addresses, onlinePay, codMax, cod }: { addresses:
 
   async function submit() {
     if (!view || !address || !chosen) return;
+    if (guest && !address.email) return setError("Edit your delivery details and add an email address for your receipt.");
     setError(null);
     setBusy(true);
     try {
@@ -102,7 +103,8 @@ export function CheckoutForm({ addresses, onlinePay, codMax, cod }: { addresses:
       <div className="space-y-5">
         <section className={card}>
           <h2 className="text-sm font-extrabold mb-3">1. Customer address</h2>
-          <AddressBook initial={addresses} selected={address?.id} onSelect={(a) => { setAddress(a); setStationId(null); if (a) setRegion(a.region); }} />
+          {guest && <p className="text-xs text-ink-soft mb-3">Checking out as a guest. <Link href="/login?next=/checkout" className="font-bold text-green">Sign in instead</Link></p>}
+          <AddressBook needEmail={guest} initial={addresses} selected={address?.id} onSelect={(a) => { setAddress(a); setStationId(null); if (a) setRegion(a.region); }} />
         </section>
 
         <section className={card}>

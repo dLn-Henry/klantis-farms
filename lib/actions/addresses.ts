@@ -12,7 +12,7 @@ export async function saveAddress(id: string | null, input: Omit<Address, "id">)
   const db = createClient();
   const row = {
     full_name: input.full_name.trim(), phone: input.phone.trim(), phone2: input.phone2.trim(), region: input.region,
-    city: input.city.trim(), address: input.address.trim(), landmark: input.landmark.trim(), is_default: input.is_default,
+    city: input.city.trim(), address: input.address.trim(), landmark: input.landmark.trim(), email: input.email.trim(), is_default: input.is_default,
   };
   const q = id ? db.from("customer_addresses").update(row).eq("id", id) : db.from("customer_addresses").insert(row);
   const { data, error } = await q.select("*").maybeSingle();
